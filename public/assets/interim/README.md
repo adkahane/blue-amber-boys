@@ -21,14 +21,14 @@ The sheets contain four supplied poses only. They do not contain complete, consi
 
 ## Backgrounds
 
-The four source panels are cropped as:
+The four level panels are cropped from the lower half of the source sheet as:
 
 - Blue Amber Hotel
 - Cape May Streets
 - Boardwalk
 - Arcade
 
-Each panel is provided at its source crop size (768×512) and as a 1280×720 prototype. The resized versions stretch the source aspect ratio and the source panels include their title banners and are not seamless scrolling backgrounds.
+Each panel is provided at its source crop size (768×256) and as a 1280×720 prototype with aspect-ratio-preserving fit and neutral padding. The source panels include their title banners and are not seamless scrolling backgrounds.
 
 ## Regeneration
 

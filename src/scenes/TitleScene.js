@@ -72,6 +72,7 @@ export default class TitleScene extends Phaser.Scene {
 
   startGame() {
     if (this.scene.isActive()) {
+      this.scene.stop();
       this.scene.start('CharacterSelect');
     }
   }

@@ -52,8 +52,9 @@ export default class GameScene extends Phaser.Scene {
   }
 
   createEnvironment() {
-    this.add.rectangle(0, 0, WORLD_WIDTH, 470, 0x79bde8).setOrigin(0);
-    this.add.rectangle(0, 470, WORLD_WIDTH, 140, 0x50614b).setOrigin(0);
+    [640, 1920].forEach((x) => {
+      this.add.image(x, 360, 'hotel-prototype').setDepth(-5);
+    });
     this.add.rectangle(0, 610, WORLD_WIDTH, 110, 0xf8f1df).setOrigin(0);
 
     const motel = this.add.graphics();
@@ -104,6 +105,13 @@ export default class GameScene extends Phaser.Scene {
     this.player.setCollideWorldBounds(true);
     this.player.body.setSize(42, Math.max(70, this.playerHeight));
     this.player.body.setOffset(3, 0);
+
+    const assetId = this.character.id === 'raphael' ? 'raffi' : this.character.id;
+    this.brotherSprite = this.add.sprite(340, this.floorY, `brother-${assetId}`, 0)
+      .setOrigin(0.5, 1)
+      .setScale(0.75)
+      .setDepth(12);
+    this.playerCharacterGraphics.setVisible(false);
   }
 
   createCollisions() {
@@ -235,7 +243,8 @@ export default class GameScene extends Phaser.Scene {
     this.player.x = Phaser.Math.Clamp(this.player.x, 30, WORLD_WIDTH - 30);
 
     this.player.setY(this.floorY - this.playerHeight / 2 - this.jumpOffset);
-    this.drawPlayer(left || right, this.attacking);
+    this.brotherSprite.setPosition(this.player.x, this.floorY - this.jumpOffset);
+    this.brotherSprite.setFrame(this.attacking ? 2 : (left || right ? 1 : 0));
 
     if (Phaser.Input.Keyboard.JustDown(this.keys.attackJ) || Phaser.Input.Keyboard.JustDown(this.keys.attackX)) {
       this.performAttack();

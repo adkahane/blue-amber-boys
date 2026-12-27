@@ -24,11 +24,7 @@ def extract_character_sheets() -> None:
     row_edges = [round(source.height * i / rows) for i in range(rows + 1)]
 
     for row, character in enumerate(CHARACTERS):
-        sheet = Image.new(
-            "RGBA",
-            (source.width, row_edges[row + 1] - row_edges[row]),
-            (0, 0, 0, 0),
-        )
+        normalized_frames = []
         for column in range(columns):
             frame = source.crop(
                 (
@@ -38,8 +34,24 @@ def extract_character_sheets() -> None:
                     row_edges[row + 1],
                 )
             )
-            sheet.paste(frame, (column_edges[column], 0), frame)
-        sheet.save(character_dir / f"{character}-4-pose-sheet.png")
+            alpha = frame.getchannel("A").point(lambda value: 255 if value > 16 else 0)
+            bounds = alpha.getbbox()
+            if bounds:
+                frame = frame.crop(bounds)
+
+            normalized = Image.new("RGBA", (320, 320), (0, 0, 0, 0))
+            x = (320 - frame.width) // 2
+            y = 316 - frame.height
+            normalized.paste(frame, (x, y), frame)
+            normalized.save(character_dir / f"{character}-pose-{column + 1}.png")
+            normalized_frames.append(normalized)
+
+        atlas = Image.new("RGBA", (1280, 320), (0, 0, 0, 0))
+        for column, frame in enumerate(normalized_frames):
+            atlas.paste(frame, (column * 320, 0), frame)
+        atlas.save(character_dir / f"{character}-4-pose-atlas.png")
+        source_row = source.crop((0, row_edges[row], source.width, row_edges[row + 1]))
+        source_row.save(character_dir / f"{character}-4-pose-sheet.png")
 
 
 def extract_backgrounds() -> None:
@@ -54,21 +66,24 @@ def extract_backgrounds() -> None:
         ("arcade", 1, 1),
     )
     panel_width = source.width // 2
-    panel_height = source.height // 2
+    panel_height = (source.height - 512) // 2
+    level_start_y = 512
 
     for name, column, row in panels:
         panel = source.crop(
             (
                 column * panel_width,
-                row * panel_height,
+                level_start_y + row * panel_height,
                 (column + 1) * panel_width,
-                (row + 1) * panel_height,
+                level_start_y + (row + 1) * panel_height,
             )
         )
         panel.save(background_dir / f"{name}-source.png")
-        panel.resize((1280, 720), Image.Resampling.LANCZOS).save(
-            background_dir / f"{name}-1280x720.png"
-        )
+        prototype = Image.new("RGBA", (1280, 720), (248, 238, 225, 255))
+        fitted = panel.copy()
+        fitted.thumbnail((1280, 720), Image.Resampling.LANCZOS)
+        prototype.paste(fitted, ((1280 - fitted.width) // 2, (720 - fitted.height) // 2))
+        prototype.save(background_dir / f"{name}-1280x720.png")
 
 
 if __name__ == "__main__":

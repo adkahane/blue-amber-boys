@@ -94,7 +94,10 @@ export default class CharacterSelectScene extends Phaser.Scene {
         .setStrokeStyle(3, 0x26334d);
       const border = this.add.graphics();
       this.cardBorders[index] = border;
-      drawPlaceholderCharacter(this, character, x, 382);
+      const assetId = character.id === 'raphael' ? 'raffi' : character.id;
+      this.add.image(x, 430, `brother-${assetId}`, 0)
+        .setOrigin(0.5, 1)
+        .setScale(0.68);
       this.add.text(x, 475, character.name, {
         fontFamily: 'Arial Black',
         fontSize: '24px',
@@ -200,6 +203,7 @@ export default class CharacterSelectScene extends Phaser.Scene {
 
   confirmCharacter() {
     if (this.scene.isActive()) {
+      this.scene.stop();
       this.scene.start('Game', { characterId: characters[this.selectedIndex].id });
     }
   }

@@ -4,7 +4,9 @@ import { getCharacter } from '../config/characters.js';
 const WORLD_WIDTH = 2200;
 const WORLD_HEIGHT = 720;
 const FLOOR_MIN_Y = 530;
-const FLOOR_MAX_Y = 610;
+const FLOOR_MAX_Y = 650;
+const OBSTACLE_CENTER_Y = 585;
+const OBSTACLE_COLLISION_HEIGHT = 45;
 
 export default class GameScene extends Phaser.Scene {
   constructor() {
@@ -192,7 +194,13 @@ export default class GameScene extends Phaser.Scene {
       fontSize: '14px',
       color: '#ffffff'
     });
-    hud.add([backing, name, this.healthLabel, this.healthBackground, this.healthBar, this.scoreText, this.ticketsText, this.targetHealthText, this.controlText]);
+    this.collisionStatus = this.add.text(1040, 66, 'COLLISION: CLEAR', {
+      fontFamily: 'Arial',
+      fontSize: '14px',
+      fontStyle: 'bold',
+      color: '#88c0d0'
+    });
+    hud.add([backing, name, this.healthLabel, this.healthBackground, this.healthBar, this.scoreText, this.ticketsText, this.targetHealthText, this.controlText, this.collisionStatus]);
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => hud.destroy());
   }
@@ -225,7 +233,7 @@ export default class GameScene extends Phaser.Scene {
 
     if (Phaser.Input.Keyboard.JustDown(this.keys.jump) && !this.isJumping) {
       this.isJumping = true;
-      this.jumpVelocity = 520;
+      this.jumpVelocity = 620;
     }
 
     if (this.isJumping) {
@@ -238,9 +246,29 @@ export default class GameScene extends Phaser.Scene {
       }
     }
 
-    if (left) this.player.x -= 210 * dt;
-    if (right) this.player.x += 210 * dt;
-    this.player.x = Phaser.Math.Clamp(this.player.x, 30, WORLD_WIDTH - 30);
+    let nextX = this.player.x;
+    if (left) nextX -= 210 * dt;
+    if (right) nextX += 210 * dt;
+    nextX = Phaser.Math.Clamp(nextX, 30, WORLD_WIDTH - 30);
+
+    const depthInsideObstacle = Math.abs(this.floorY - OBSTACLE_CENTER_Y) <= OBSTACLE_COLLISION_HEIGHT;
+    const jumpingOverObstacle = this.isJumping;
+    const blocked = !jumpingOverObstacle && depthInsideObstacle && [820, 1700].some((obstacleX) =>
+      Math.abs(nextX - obstacleX) <= 100
+    );
+    if (!blocked) {
+      this.player.x = nextX;
+    }
+    const touchingObstacle = !jumpingOverObstacle && depthInsideObstacle && [820, 1700].some((obstacleX) =>
+      Math.abs(this.player.x - obstacleX) <= 100
+    );
+    const nearestObstacle = [820, 1700].reduce((nearest, obstacleX) =>
+      Math.min(nearest, Math.abs(this.player.x - obstacleX)), Infinity
+    );
+    this.collisionStatus.setText(
+      `${touchingObstacle ? 'COLLISION: BLOCKED' : 'COLLISION: CLEAR'} | X:${Math.round(this.player.x)} | Y:${Math.round(this.floorY)} | J:${Math.round(this.jumpOffset)}`
+    );
+    this.collisionStatus.setColor(touchingObstacle ? '#ffdc52' : '#88c0d0');
 
     this.player.setY(this.floorY - this.playerHeight / 2 - this.jumpOffset);
     this.brotherSprite.setPosition(this.player.x, this.floorY - this.jumpOffset);

@@ -6,15 +6,16 @@ The planned game has four levels: the Blue Amber Hotel, Cape May streets, the bo
 
 ## Project status
 
-The repository currently contains the Milestone 1 foundation:
+Milestones 1–3 are implemented as a reviewable prototype:
 
-- A Vite project for local development and static builds
-- Phaser 4 integration
-- A basic browser entry point
-- A placeholder boot scene
-- Modular source folders for configuration and scenes
+- **Milestone 1 — Project foundation:** complete
+- **Milestone 2 — Title, character selection, and initial gameplay:** complete
+- **Milestone 3 — Playable character, movement, and basic combat:** complete
+- **Milestone 4 — Basic maid enemy:** not started
 
-Additional screens and gameplay systems have not yet been implemented.
+The current flow is **Boot → Title → Character Selection → Blue Amber Hotel gameplay prototype**.
+
+Milestone 3 includes arrow/WASD movement, up/down lane movement, jumping, J/X attack input, world bounds, camera follow, collision obstacles, health/damage feedback, and a practice target. The supplied interim brother and hotel artwork is integrated as temporary source-derived art.
 
 ## Technology
 
@@ -61,19 +62,29 @@ npm run preview
 ```text
 .
 ├── docs/
+│   ├── art-direction.md
 │   └── asset_references/
 ├── index.html
 ├── package.json
+├── public/
+│   └── assets/
+│       └── interim/
+├── scripts/
+│   └── extract_interim_assets.py
 └── src/
     ├── config/
+    │   ├── characters.js
     │   └── gameConfig.js
     ├── scenes/
-    │   └── BootScene.js
+    │   ├── BootScene.js
+    │   ├── CharacterSelectScene.js
+    │   ├── GameScene.js
+    │   └── TitleScene.js
     ├── main.js
     └── styles.css
 ```
 
-The initial folder structure will expand to include characters, combat, enemies, levels, UI, audio, and game-system modules as milestones are completed.
+The Milestone 3 folder structure remains intentionally small. It will expand for combat, enemies, levels, UI, audio, and shared game systems in later milestones.
 
 ## Planned features
 
@@ -95,12 +106,41 @@ All game assets intended for the finished project should be served locally, with
 
 See [docs/art-direction.md](docs/art-direction.md) for the authoritative permanent visual direction and approval gates for future artwork.
 
+See [docs/milestones-1-3.md](docs/milestones-1-3.md) for the implemented scope and known limitations through Milestone 3.
+
+Source-derived interim character and background assets are documented in [public/assets/interim/README.md](public/assets/interim/README.md). They are temporary integration prototypes:
+
+- Five brothers each have a normalized 320×320-per-frame 4-pose atlas.
+- The only supplied character poses are idle/movement/attack/hit-style candidates; complete animation sequences are not present.
+- The Blue Amber Hotel panel is used as a Level 1 prototype background.
+- The other level panels are extraction prototypes and are not seamless scrolling backgrounds.
+
+Do not treat these interim outputs as approved final art or as complete production sprite sheets.
+
+## Controls
+
+- **Title:** Enter or START GAME
+- **Character selection:** arrow keys or mouse; Enter confirms
+- **Gameplay:** arrows or WASD move, Up/Down change the lane depth, Space jumps, J or X attacks
+
+## Milestones 1–3 checklist
+
+- Phaser 4 and Vite foundation runs locally
+- Title, character selection, and gameplay scenes are registered and connected
+- All five brothers are available in selection and carry their ID into gameplay
+- Character attributes are centralized in `src/config/characters.js`
+- The hotel gameplay prototype has a HUD, world bounds, camera follow, obstacles, and a practice target
+- Interim supplied brother art and hotel panel are loaded through the BootScene
+- `npm run build` is expected to pass
+
+Known prototype limitations: no enemy AI or maid yet, no final combat/animation states, no complete scrolling motel level, and no final production environment or character sheets.
+
 ## Development milestones
 
 1. Project foundation — complete
-2. Title, character selection, and initial gameplay screens
-3. Playable character movement and basic combat
-4. Basic maid enemy
+2. Title, character selection, and initial gameplay screens — complete
+3. Playable character movement and basic combat — complete
+4. Basic maid enemy — not started
 5. First scrolling motel level
 6. Full game production
 7. Raspberry Pi/local-network deployment

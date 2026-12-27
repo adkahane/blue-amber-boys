@@ -1,0 +1,51 @@
+{
+  "characters": [
+    {
+      "id": "ari",
+      "file": "characters/ari-4-pose-sheet.png",
+      "poses": 4
+    },
+    {
+      "id": "ben",
+      "file": "characters/ben-4-pose-sheet.png",
+      "poses": 4
+    },
+    {
+      "id": "adam",
+      "file": "characters/adam-4-pose-sheet.png",
+      "poses": 4
+    },
+    {
+      "id": "natan",
+      "file": "characters/natan-4-pose-sheet.png",
+      "poses": 4
+    },
+    {
+      "id": "raffi",
+      "file": "characters/raffi-4-pose-sheet.png",
+      "poses": 4
+    }
+  ],
+  "backgrounds": [
+    {
+      "id": "blue-amber-hotel",
+      "source": "backgrounds/blue-amber-hotel-source.png",
+      "prototype": "backgrounds/blue-amber-hotel-1280x720.png"
+    },
+    {
+      "id": "cape-may-streets",
+      "source": "backgrounds/cape-may-streets-source.png",
+      "prototype": "backgrounds/cape-may-streets-1280x720.png"
+    },
+    {
+      "id": "boardwalk",
+      "source": "backgrounds/boardwalk-source.png",
+      "prototype": "backgrounds/boardwalk-1280x720.png"
+    },
+    {
+      "id": "arcade",
+      "source": "backgrounds/arcade-source.png",
+      "prototype": "backgrounds/arcade-1280x720.png"
+    }
+  ]
+}

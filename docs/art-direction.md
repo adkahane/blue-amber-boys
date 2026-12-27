@@ -74,6 +74,8 @@ Temporary graphics are acceptable for prototyping. They must be clearly identifi
 
 The owner-provided [Pixel Art Fighting Game Sprite Sheet-1.png](asset_references/Pixel%20Art%20Fighting%20Game%20Sprite%20Sheet-1.png) and [Retro Beat-’Em-Up Game Asset Sheet-2.png](asset_references/Retro%20Beat-%E2%80%99Em-Up%20Game%20Asset%20Sheet-2.png) are current character and environment design references. They establish intended personalities, proportions, clothing, and presentation for this project. They are not production-ready transparent sprite sheets or permission to trace/copy unrelated copyrighted material. Final individual sprite sheets and environment atlases must still be separated, normalized, and approved before final asset production.
 
+Source-derived interim outputs are kept in [public/assets/interim/](/Users/akahane/myProjects/blue-amber-boys/public/assets/interim). They consist of five four-pose brother sheets and four cropped level-panel prototypes. These outputs are for layout and integration prototyping only; they are not complete production animation sheets or seamless level backgrounds.
+
 Final artwork constraints:
 
 - Original to Cape May Brothers

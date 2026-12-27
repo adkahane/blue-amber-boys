@@ -72,6 +72,8 @@ The major areas should share a consistent rendering language while maintaining d
 
 Temporary graphics are acceptable for prototyping. They must be clearly identifiable by roughness or their role in the code and must not become final merely through repeated use.
 
+The owner-provided [Pixel Art Fighting Game Sprite Sheet-1.png](asset_references/Pixel%20Art%20Fighting%20Game%20Sprite%20Sheet-1.png) and [Retro Beat-’Em-Up Game Asset Sheet-2.png](asset_references/Retro%20Beat-%E2%80%99Em-Up%20Game%20Asset%20Sheet-2.png) are current character and environment design references. They establish intended personalities, proportions, clothing, and presentation for this project. They are not production-ready transparent sprite sheets or permission to trace/copy unrelated copyrighted material. Final individual sprite sheets and environment atlases must still be separated, normalized, and approved before final asset production.
+
 Final artwork constraints:
 
 - Original to Cape May Brothers

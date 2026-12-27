@@ -1,0 +1,20 @@
+{
+  "name": "blue-amber-boys",
+  "version": "1.0.0",
+  "description": "get to the arcade",
+  "main": "index.js",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "phaser": "^4.3.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.6"
+  }
+}

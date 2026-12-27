@@ -11,7 +11,8 @@ Milestones 1–3 are implemented as a reviewable prototype:
 - **Milestone 1 — Project foundation:** complete
 - **Milestone 2 — Title, character selection, and initial gameplay:** complete
 - **Milestone 3 — Playable character, movement, and basic combat:** complete
-- **Milestone 4 — Basic maid enemy:** not started
+- **Milestone 4 — Basic maid enemy:** prototype complete
+- **Milestone 5 — First scrolling motel level:** prototype complete
 
 The current flow is **Boot → Title → Character Selection → Blue Amber Hotel gameplay prototype**.
 
@@ -131,6 +132,7 @@ Do not treat these interim outputs as approved final art or as complete producti
 - Character attributes are centralized in `src/config/characters.js`
 - The hotel gameplay prototype has a HUD, world bounds, camera follow, obstacles, and a practice target
 - Interim supplied brother art and motel-room-double image are loaded through the BootScene
+- Interim atlases include mirrored left-facing pose copies for left walk/attack/jump prototyping
 - `npm run build` is expected to pass
 
 Known prototype limitations: no enemy AI or maid yet, no final combat/animation states, no complete scrolling motel level, and no final production environment or character sheets.
@@ -140,8 +142,8 @@ Known prototype limitations: no enemy AI or maid yet, no final combat/animation 
 1. Project foundation — complete
 2. Title, character selection, and initial gameplay screens — complete
 3. Playable character movement and basic combat — complete
-4. Basic maid enemy — not started
-5. First scrolling motel level
+4. Basic maid enemy — prototype complete
+5. First scrolling motel level — prototype complete
 6. Full game production
 7. Raspberry Pi/local-network deployment
 

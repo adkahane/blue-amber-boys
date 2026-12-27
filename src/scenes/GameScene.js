@@ -5,10 +5,7 @@ const WORLD_WIDTH = 3840;
 const WORLD_HEIGHT = 720;
 const FLOOR_MIN_Y = 530;
 const FLOOR_MAX_Y = 650;
-const OBSTACLE_CENTER_Y = 585;
-const OBSTACLE_COLLISION_HEIGHT = 45;
 const ROOM_WIDTH = 1280;
-const OBSTACLE_XS = [820, 1700, 2100, 2980, 3380];
 
 export default class GameScene extends Phaser.Scene {
   constructor() {
@@ -27,14 +24,15 @@ export default class GameScene extends Phaser.Scene {
     this.invulnerableUntil = 0;
     this.playerHealth = 100;
     this.roomIndex = 0;
+    this.facing = 'right';
+    this.jumpBaseOffset = 0;
 
     this.physics.world.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
     this.cameras.main.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
 
     this.createEnvironment();
     this.createPlayer();
-    this.createCollisions();
-    this.createTargets();
+    this.createMaidEnemies();
     this.createHud();
     this.createInput();
 
@@ -88,47 +86,47 @@ export default class GameScene extends Phaser.Scene {
     this.playerCharacterGraphics.setVisible(false);
   }
 
-  createCollisions() {
-    if (!this.textures.exists('obstacle')) {
+  createMaidEnemies() {
+    if (!this.textures.exists('maid')) {
       const texture = this.make.graphics({ x: 0, y: 0, add: false });
+      texture.fillStyle(0x5b3d32);
+      texture.fillRect(13, 2, 22, 16);
+      texture.fillStyle(0xf2d2bd);
+      texture.fillRect(14, 10, 20, 20);
       texture.fillStyle(0xffffff);
-      texture.fillRect(0, 0, 1, 1);
-      texture.generateTexture('obstacle', 1, 1);
+      texture.fillRect(8, 28, 32, 48);
+      texture.fillStyle(0x8b9bb3);
+      texture.fillRect(10, 76, 12, 20);
+      texture.fillRect(26, 76, 12, 20);
+      texture.generateTexture('maid', 48, 96);
     }
 
-    this.obstacleGroup = this.physics.add.staticGroup();
-    OBSTACLE_XS.forEach((x) => {
-      const obstacle = this.obstacleGroup.create(x, 570, 'obstacle');
-      obstacle.setDisplaySize(72, 80).refreshBody();
-      obstacle.setVisible(false);
-      this.add.rectangle(x, 570, 72, 80, 0x805b45).setStrokeStyle(5, 0x202530);
+    const spawns = [
+      [760, 590], [1040, 585],
+      [1510, 590], [1860, 585],
+      [2790, 590], [3180, 585]
+    ];
+    this.maids = spawns.map(([x, y], index) => {
+      const maid = this.physics.add.sprite(x, y, 'maid');
+      maid.setDepth(11);
+      maid.setOrigin(0.5, 1);
+      maid.setCollideWorldBounds(true);
+      maid.body.setSize(34, 92);
+      maid.health = 60;
+      maid.maxHealth = 60;
+      maid.state = 'idle';
+      maid.attackCooldown = 0;
+      maid.hurtUntil = 0;
+      maid.defeated = false;
+      maid.spawnX = x;
+      maid.room = Math.floor(index / 2);
+      maid.direction = index % 2 === 0 ? -1 : 1;
+      maid.healthBar = this.add.rectangle(x, y - 105, 48, 5, 0x55d44a).setDepth(20);
+      maid.healthBarBackground = this.add.rectangle(x, y - 105, 48, 5, 0x333333).setDepth(19);
+      maid.healthBarBackground.setVisible(false);
+      maid.healthBar.setVisible(false);
+      return maid;
     });
-    this.physics.add.collider(this.player, this.obstacleGroup);
-  }
-
-  createTargets() {
-    this.target = this.add.container(1450, 560);
-    const targetBody = this.add.rectangle(0, 0, 70, 120, 0xd8d8d8).setStrokeStyle(5, 0x202530);
-    const targetHead = this.add.circle(0, -58, 24, 0xe0ad78).setStrokeStyle(4, 0x202530);
-    const targetText = this.add.text(0, -100, 'PRACTICE', {
-      fontFamily: 'Arial',
-      fontSize: '14px',
-      fontStyle: 'bold',
-      color: '#202530',
-      backgroundColor: '#ffffff'
-    }).setOrigin(0.5);
-    this.target.add([targetBody, targetHead, targetText]);
-    this.targetHealth = 100;
-
-    this.hazard = this.add.container(980, 570);
-    const hazard = this.add.rectangle(0, 0, 86, 22, 0xffdc52).setStrokeStyle(4, 0x202530);
-    const hazardText = this.add.text(0, 0, 'WET FLOOR', {
-      fontFamily: 'Arial',
-      fontSize: '12px',
-      fontStyle: 'bold',
-      color: '#202530'
-    }).setOrigin(0.5);
-    this.hazard.add([hazard, hazardText]);
   }
 
   createHud() {
@@ -156,11 +154,6 @@ export default class GameScene extends Phaser.Scene {
       fontSize: '15px',
       color: '#88c0d0'
     });
-    this.targetHealthText = this.add.text(790, 22, 'PRACTICE TARGET\n100%', {
-      fontFamily: 'Arial',
-      fontSize: '15px',
-      color: '#ffdc52'
-    });
     this.controlText = this.add.text(1040, 24, 'ARROWS/WASD MOVE\nSPACE JUMP  J/X ATTACK', {
       fontFamily: 'Arial',
       fontSize: '14px',
@@ -172,14 +165,12 @@ export default class GameScene extends Phaser.Scene {
       fontStyle: 'bold',
       color: '#ffdc52'
     });
-    this.collisionStatus = this.add.text(1040, 66, 'COLLISION: CLEAR', {
+    this.roomClearText = this.add.text(1040, 86, '', {
       fontFamily: 'Arial',
-      fontSize: '14px',
-      fontStyle: 'bold',
+      fontSize: '12px',
       color: '#88c0d0'
     });
-    hud.add([backing, name, this.healthLabel, this.healthBackground, this.healthBar, this.scoreText, this.ticketsText, this.targetHealthText, this.controlText, this.roomText, this.collisionStatus]);
-    this.collisionStatus.setPosition(1040, 86);
+    hud.add([backing, name, this.healthLabel, this.healthBackground, this.healthBar, this.scoreText, this.ticketsText, this.controlText, this.roomText, this.roomClearText]);
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => hud.destroy());
   }
@@ -203,6 +194,13 @@ export default class GameScene extends Phaser.Scene {
     const right = this.cursors.right.isDown || this.keys.right.isDown;
     const up = this.cursors.up.isDown || this.keys.up.isDown;
     const down = this.cursors.down.isDown || this.keys.down.isDown;
+
+    if (left) this.facing = 'left';
+    if (right) this.facing = 'right';
+
+    if (!this.isJumping) {
+      this.jumpOffset = 0;
+    }
 
     if (!this.isJumping) {
       if (up) this.floorY -= 150 * dt;
@@ -230,31 +228,26 @@ export default class GameScene extends Phaser.Scene {
     if (right) nextX += 210 * dt;
     nextX = Phaser.Math.Clamp(nextX, 30, WORLD_WIDTH - 30);
 
-    const depthInsideObstacle = Math.abs(this.floorY - OBSTACLE_CENTER_Y) <= OBSTACLE_COLLISION_HEIGHT;
-    const jumpingOverObstacle = this.isJumping;
-    const blocked = !jumpingOverObstacle && depthInsideObstacle && OBSTACLE_XS.some((obstacleX) =>
-      Math.abs(nextX - obstacleX) <= 100
-    );
-    if (!blocked) {
-      this.player.x = nextX;
-    }
-    const touchingObstacle = !jumpingOverObstacle && depthInsideObstacle && OBSTACLE_XS.some((obstacleX) =>
-      Math.abs(this.player.x - obstacleX) <= 100
-    );
-    const nearestObstacle = OBSTACLE_XS.reduce((nearest, obstacleX) =>
-      Math.min(nearest, Math.abs(this.player.x - obstacleX)), Infinity
-    );
-    this.collisionStatus.setText(
-      `${touchingObstacle ? 'COLLISION: BLOCKED' : 'COLLISION: CLEAR'} | X:${Math.round(this.player.x)} | Y:${Math.round(this.floorY)} | J:${Math.round(this.jumpOffset)}`
-    );
-    this.collisionStatus.setColor(touchingObstacle ? '#ffdc52' : '#88c0d0');
+    this.player.x = nextX;
 
     this.player.setY(this.floorY - this.playerHeight / 2 - this.jumpOffset);
     this.brotherSprite.setPosition(this.player.x, this.floorY - this.jumpOffset);
-    this.brotherSprite.setFrame(this.attacking ? 2 : (left || right ? 1 : 0));
+    const leftFacing = this.facing === 'left';
+    const spriteOffset = leftFacing ? 4 : 0;
+    const pose = this.attacking ? 2 : (this.isJumping ? 1 : (left || right ? 1 : 0));
+    this.brotherSprite.setFrame(pose + spriteOffset);
+
+    this.updateMaids(time);
+    this.checkPlayerAttack();
 
     const rightDoorX = (this.roomIndex + 1) * ROOM_WIDTH - 90;
-    if (right && this.player.x >= rightDoorX && this.roomIndex < 2) {
+    const roomStart = this.roomIndex * ROOM_WIDTH;
+    const roomEnd = roomStart + ROOM_WIDTH;
+    const roomCleared = this.maids
+      .filter((maid) => maid.spawnX >= roomStart && maid.spawnX < roomEnd)
+      .every((maid) => maid.defeated);
+    this.roomClearText.setText(roomCleared ? 'ROOM CLEAR — RIGHT DOOR OPEN' : 'DEFEAT MAIDS TO OPEN DOOR');
+    if (right && roomCleared && this.player.x >= rightDoorX && this.roomIndex < 2) {
       this.roomIndex += 1;
       this.player.x = this.roomIndex * ROOM_WIDTH + 90;
       this.cameras.main.setScroll(this.roomIndex * ROOM_WIDTH, 0);
@@ -264,12 +257,92 @@ export default class GameScene extends Phaser.Scene {
     if (Phaser.Input.Keyboard.JustDown(this.keys.attackJ) || Phaser.Input.Keyboard.JustDown(this.keys.attackX)) {
       this.performAttack();
     }
+  }
 
-    if (Math.abs(this.player.x - this.hazard.x) < 55 && Math.abs(this.floorY - this.hazard.y) < 55 && time > this.invulnerableUntil) {
-      this.playerHealth = Math.max(0, this.playerHealth - 10);
-      this.invulnerableUntil = time + 900;
-      this.updateHealth();
-    }
+  updateMaids(time) {
+    this.maids.forEach((maid) => {
+      if (maid.defeated) return;
+      const activeRoom = Math.floor(maid.spawnX / ROOM_WIDTH);
+      maid.setVisible(activeRoom === this.roomIndex);
+      maid.healthBar.setVisible(activeRoom === this.roomIndex && maid.health < maid.maxHealth);
+      maid.healthBarBackground.setVisible(activeRoom === this.roomIndex && maid.health < maid.maxHealth);
+      if (activeRoom !== this.roomIndex) return;
+
+      const dx = this.player.x - maid.x;
+      const dy = this.floorY - maid.y;
+      const distance = Math.abs(dx);
+      maid.direction = dx < 0 ? -1 : 1;
+
+      if (maid.state === 'hurt' && time < maid.hurtUntil) {
+        maid.setTint(0xff7777);
+        return;
+      }
+      maid.clearTint();
+
+      if (distance < 75 && Math.abs(dy) < 90) {
+        maid.state = 'attack';
+        maid.setVelocityX(0);
+        if (time > maid.attackCooldown) {
+          maid.attackCooldown = time + 1100;
+          this.damagePlayer(maid);
+        }
+      } else if (distance < 330 && Math.abs(dy) < 130) {
+        maid.state = 'move';
+        maid.setVelocityX(maid.direction * 55);
+      } else {
+        maid.state = 'idle';
+        maid.setVelocityX(0);
+        if (distance > 20) maid.direction = dx < 0 ? -1 : 1;
+      }
+
+      maid.setFlipX(maid.direction < 0);
+      maid.healthBar.setPosition(maid.x, maid.y - 105);
+      maid.healthBarBackground.setPosition(maid.x, maid.y - 105);
+    });
+  }
+
+  checkPlayerAttack() {
+    if (!this.attacking) return;
+    this.maids.forEach((maid) => {
+      if (maid.defeated || maid.hitThisAttack) return;
+      const activeRoom = Math.floor(maid.spawnX / ROOM_WIDTH);
+      if (activeRoom !== this.roomIndex) return;
+      const inFront = this.facing === 'right'
+        ? maid.x >= this.player.x - 20 && maid.x <= this.player.x + 105
+        : maid.x <= this.player.x + 20 && maid.x >= this.player.x - 105;
+      if (inFront && Math.abs(maid.y - this.floorY) < 120) {
+        maid.hitThisAttack = true;
+        maid.health -= 20;
+        maid.state = 'hurt';
+        maid.hurtUntil = this.time.now + 220;
+        maid.setVelocityX(this.facing === 'right' ? 95 : -95);
+        maid.healthBar.width = 48 * (maid.health / maid.maxHealth);
+        if (maid.health <= 0) this.defeatMaid(maid);
+        this.time.delayedCall(360, () => { maid.hitThisAttack = false; });
+      }
+    });
+  }
+
+  damagePlayer(maid) {
+    if (this.time.now < this.invulnerableUntil) return;
+    this.invulnerableUntil = this.time.now + 900;
+    this.playerHealth = Math.max(0, this.playerHealth - 10);
+    this.healthBar.width = 176 * (this.playerHealth / 100);
+  }
+
+  defeatMaid(maid) {
+    maid.defeated = true;
+    maid.state = 'defeated';
+    maid.setVelocity(0, 0);
+    maid.healthBar.setVisible(false);
+    maid.healthBarBackground.setVisible(false);
+    this.tweens.add({
+      targets: maid,
+      angle: 90,
+      alpha: 0.45,
+      duration: 380,
+      onComplete: () => maid.disableBody(true, false)
+    });
   }
 
   drawPlayer(moving, attacking) {
@@ -313,18 +386,8 @@ export default class GameScene extends Phaser.Scene {
     if (this.attackCooldown) return;
     this.attackCooldown = true;
     this.attacking = true;
-    const distance = Math.abs(this.player.x - this.target.x);
-    if (distance < 150 && Math.abs(this.floorY - 560) < 90) {
-      this.targetHealth = Math.max(0, this.targetHealth - 25);
-      this.targetHealthText.setText(`PRACTICE TARGET\n${this.targetHealth}%`);
-      this.target.setAlpha(this.targetHealth === 0 ? 0.35 : 1);
-    }
+    this.maids.forEach((maid) => { maid.hitThisAttack = false; });
     this.time.delayedCall(180, () => { this.attacking = false; });
     this.time.delayedCall(300, () => { this.attackCooldown = false; });
-  }
-
-  updateHealth() {
-    const width = 176 * (this.playerHealth / 100);
-    this.healthBar.width = width;
   }
 }

@@ -76,6 +76,8 @@ The owner-provided [Pixel Art Fighting Game Sprite Sheet-1.png](asset_references
 
 Source-derived interim outputs are kept in [public/assets/interim/](/Users/akahane/myProjects/blue-amber-boys/public/assets/interim). They consist of five four-pose brother sheets and four cropped level-panel prototypes. These outputs are for layout and integration prototyping only; they are not complete production animation sheets or seamless level backgrounds.
 
+The interim Phaser atlases include mirrored left-facing copies of the four supplied poses for left walk/attack/jump use. Mirroring is an interim implementation aid, not a substitute for authored left-facing or movement animation frames.
+
 Final artwork constraints:
 
 - Original to Cape May Brothers

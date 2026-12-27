@@ -1,12 +1,14 @@
 import Phaser from 'phaser';
 import { getCharacter } from '../config/characters.js';
 
-const WORLD_WIDTH = 2200;
+const WORLD_WIDTH = 3840;
 const WORLD_HEIGHT = 720;
 const FLOOR_MIN_Y = 530;
 const FLOOR_MAX_Y = 650;
 const OBSTACLE_CENTER_Y = 585;
 const OBSTACLE_COLLISION_HEIGHT = 45;
+const ROOM_WIDTH = 1280;
+const OBSTACLE_XS = [820, 1700, 2100, 2980, 3380];
 
 export default class GameScene extends Phaser.Scene {
   constructor() {
@@ -24,6 +26,7 @@ export default class GameScene extends Phaser.Scene {
     this.attackCooldown = false;
     this.invulnerableUntil = 0;
     this.playerHealth = 100;
+    this.roomIndex = 0;
 
     this.physics.world.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
     this.cameras.main.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
@@ -54,42 +57,11 @@ export default class GameScene extends Phaser.Scene {
   }
 
   createEnvironment() {
-    [640, 1920].forEach((x) => {
-      this.add.image(x, 360, 'hotel-prototype').setDepth(-5);
+    [640, 1920, 3200].forEach((x) => {
+      this.add.image(x, 360, 'motel-room-double')
+        .setDisplaySize(1280, 720)
+        .setDepth(-5);
     });
-    this.add.rectangle(0, 610, WORLD_WIDTH, 110, 0xf8f1df).setOrigin(0);
-
-    const motel = this.add.graphics();
-    motel.fillStyle(0xe8c48d);
-    motel.fillRect(170, 150, 940, 330);
-    motel.fillStyle(0x6d2f28);
-    motel.fillRect(170, 150, 940, 38);
-    motel.fillStyle(0xf4efe3);
-    motel.fillRect(190, 188, 900, 292);
-    motel.fillStyle(0x8dc6d8);
-    motel.fillRect(240, 220, 120, 120);
-    motel.fillRect(920, 220, 120, 120);
-    motel.fillStyle(0x4a5968);
-    motel.fillRect(230, 210, 140, 10);
-    motel.fillRect(910, 210, 140, 10);
-
-    [420, 590, 760].forEach((x) => {
-      motel.fillStyle(0x8d5138);
-      motel.fillRect(x, 235, 105, 245);
-      motel.fillStyle(0xd9ae73);
-      motel.fillRect(x + 12, 247, 81, 233);
-      motel.fillStyle(0x5f392d);
-      motel.fillCircle(x + 82, 365, 5);
-    });
-
-    motel.fillStyle(0x9bc4b2);
-    motel.fillRect(1110, 545, 1090, 65);
-    motel.fillStyle(0xc5a46f);
-    motel.fillRect(1180, 500, 220, 110);
-    motel.fillStyle(0x6d4b35);
-    motel.fillRect(1200, 520, 180, 90);
-    motel.fillStyle(0xf4d38c);
-    motel.fillRect(1230, 540, 120, 70);
 
     this.playerCharacterGraphics = this.add.graphics().setDepth(12);
   }
@@ -125,7 +97,7 @@ export default class GameScene extends Phaser.Scene {
     }
 
     this.obstacleGroup = this.physics.add.staticGroup();
-    [820, 1700].forEach((x) => {
+    OBSTACLE_XS.forEach((x) => {
       const obstacle = this.obstacleGroup.create(x, 570, 'obstacle');
       obstacle.setDisplaySize(72, 80).refreshBody();
       obstacle.setVisible(false);
@@ -194,13 +166,20 @@ export default class GameScene extends Phaser.Scene {
       fontSize: '14px',
       color: '#ffffff'
     });
+    this.roomText = this.add.text(1040, 66, 'ROOM 1 OF 3', {
+      fontFamily: 'Arial',
+      fontSize: '14px',
+      fontStyle: 'bold',
+      color: '#ffdc52'
+    });
     this.collisionStatus = this.add.text(1040, 66, 'COLLISION: CLEAR', {
       fontFamily: 'Arial',
       fontSize: '14px',
       fontStyle: 'bold',
       color: '#88c0d0'
     });
-    hud.add([backing, name, this.healthLabel, this.healthBackground, this.healthBar, this.scoreText, this.ticketsText, this.targetHealthText, this.controlText, this.collisionStatus]);
+    hud.add([backing, name, this.healthLabel, this.healthBackground, this.healthBar, this.scoreText, this.ticketsText, this.targetHealthText, this.controlText, this.roomText, this.collisionStatus]);
+    this.collisionStatus.setPosition(1040, 86);
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => hud.destroy());
   }
@@ -253,16 +232,16 @@ export default class GameScene extends Phaser.Scene {
 
     const depthInsideObstacle = Math.abs(this.floorY - OBSTACLE_CENTER_Y) <= OBSTACLE_COLLISION_HEIGHT;
     const jumpingOverObstacle = this.isJumping;
-    const blocked = !jumpingOverObstacle && depthInsideObstacle && [820, 1700].some((obstacleX) =>
+    const blocked = !jumpingOverObstacle && depthInsideObstacle && OBSTACLE_XS.some((obstacleX) =>
       Math.abs(nextX - obstacleX) <= 100
     );
     if (!blocked) {
       this.player.x = nextX;
     }
-    const touchingObstacle = !jumpingOverObstacle && depthInsideObstacle && [820, 1700].some((obstacleX) =>
+    const touchingObstacle = !jumpingOverObstacle && depthInsideObstacle && OBSTACLE_XS.some((obstacleX) =>
       Math.abs(this.player.x - obstacleX) <= 100
     );
-    const nearestObstacle = [820, 1700].reduce((nearest, obstacleX) =>
+    const nearestObstacle = OBSTACLE_XS.reduce((nearest, obstacleX) =>
       Math.min(nearest, Math.abs(this.player.x - obstacleX)), Infinity
     );
     this.collisionStatus.setText(
@@ -273,6 +252,14 @@ export default class GameScene extends Phaser.Scene {
     this.player.setY(this.floorY - this.playerHeight / 2 - this.jumpOffset);
     this.brotherSprite.setPosition(this.player.x, this.floorY - this.jumpOffset);
     this.brotherSprite.setFrame(this.attacking ? 2 : (left || right ? 1 : 0));
+
+    const rightDoorX = (this.roomIndex + 1) * ROOM_WIDTH - 90;
+    if (right && this.player.x >= rightDoorX && this.roomIndex < 2) {
+      this.roomIndex += 1;
+      this.player.x = this.roomIndex * ROOM_WIDTH + 90;
+      this.cameras.main.setScroll(this.roomIndex * ROOM_WIDTH, 0);
+      this.roomText.setText(`ROOM ${this.roomIndex + 1} OF 3`);
+    }
 
     if (Phaser.Input.Keyboard.JustDown(this.keys.attackJ) || Phaser.Input.Keyboard.JustDown(this.keys.attackX)) {
       this.performAttack();

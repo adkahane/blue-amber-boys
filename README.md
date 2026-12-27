@@ -15,7 +15,7 @@ Milestones 1–3 are implemented as a reviewable prototype:
 
 The current flow is **Boot → Title → Character Selection → Blue Amber Hotel gameplay prototype**.
 
-Milestone 3 includes arrow/WASD movement, up/down lane movement, jumping, J/X attack input, world bounds, camera follow, collision obstacles, health/damage feedback, and a practice target. The supplied interim brother and hotel artwork is integrated as temporary source-derived art.
+Milestone 3 includes arrow/WASD movement, up/down lane movement, jumping, J/X attack input, world bounds, camera follow, collision obstacles, health/damage feedback, and a practice target. The supplied interim brother art and motel-room-double reference are integrated as temporary source/reference assets.
 
 ## Technology
 
@@ -112,7 +112,7 @@ Source-derived interim character and background assets are documented in [public
 
 - Five brothers each have a normalized 320×320-per-frame 4-pose atlas.
 - The only supplied character poses are idle/movement/attack/hit-style candidates; complete animation sequences are not present.
-- The Blue Amber Hotel panel is used as a Level 1 prototype background.
+- The motel-room-double image is used as the Level 1 room prototype and repeated for room progression.
 - The other level panels are extraction prototypes and are not seamless scrolling backgrounds.
 
 Do not treat these interim outputs as approved final art or as complete production sprite sheets.
@@ -130,7 +130,7 @@ Do not treat these interim outputs as approved final art or as complete producti
 - All five brothers are available in selection and carry their ID into gameplay
 - Character attributes are centralized in `src/config/characters.js`
 - The hotel gameplay prototype has a HUD, world bounds, camera follow, obstacles, and a practice target
-- Interim supplied brother art and hotel panel are loaded through the BootScene
+- Interim supplied brother art and motel-room-double image are loaded through the BootScene
 - `npm run build` is expected to pass
 
 Known prototype limitations: no enemy AI or maid yet, no final combat/animation states, no complete scrolling motel level, and no final production environment or character sheets.

@@ -41,19 +41,19 @@ Status: complete as a prototype.
 - Obstacles can be avoided by changing depth/lane or by jumping
 - Camera follow
 - Fixed scroll-factor HUD
-- Interim supplied brother sprites and hotel background
+- Interim supplied brother sprites and motel-room-double background
 
 ## Interim art integration
 
 The owner-supplied character and level sheets are source references and temporary integration assets:
 
 - `public/assets/interim/characters/*-4-pose-atlas.png`
-- `public/assets/interim/backgrounds/blue-amber-hotel-*`
+- `public/assets/interim/backgrounds/motel_room_double.jpeg`
 - `public/assets/interim/asset-manifest.json`
 
 The 320×320 atlases contain four supplied poses, not complete production animation sequences. Pose/state mappings are provisional and should be reviewed before final animation production.
 
-The level panels include source title treatment and are not seamless scrolling backgrounds. The hotel panel is an interim prototype, not the final Level 1 environment.
+The motel-room-double image is an interim room reference/prototype, not a final seamless environment. It is repeated as Level 1 room sections for progression testing.
 
 ## Not yet implemented
 

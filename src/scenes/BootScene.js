@@ -13,7 +13,7 @@ export default class BootScene extends Phaser.Scene {
         { frameWidth: 320, frameHeight: 320 }
       );
     });
-    this.load.image('hotel-prototype', '/assets/interim/backgrounds/blue-amber-hotel-1280x720.png');
+    this.load.image('motel-room-double', '/assets/interim/backgrounds/motel_room_double.jpeg');
   }
 
   create() {

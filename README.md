@@ -93,6 +93,8 @@ Owner-supplied or copied reference materials may be stored in [docs/asset_refere
 
 All game assets intended for the finished project should be served locally, with no external runtime dependencies or cloud services.
 
+See [docs/art-direction.md](docs/art-direction.md) for the authoritative permanent visual direction and approval gates for future artwork.
+
 ## Development milestones
 
 1. Project foundation — complete

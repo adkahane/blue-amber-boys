@@ -1,5 +1,8 @@
 import Phaser from 'phaser';
 import BootScene from '../scenes/BootScene.js';
+import TitleScene from '../scenes/TitleScene.js';
+import CharacterSelectScene from '../scenes/CharacterSelectScene.js';
+import GameScene from '../scenes/GameScene.js';
 
 const gameConfig = {
   type: Phaser.AUTO,
@@ -10,7 +13,7 @@ const gameConfig = {
   render: {
     pixelArt: true
   },
-  scene: [BootScene]
+  scene: [BootScene, TitleScene, CharacterSelectScene, GameScene]
 };
 
 export default gameConfig;

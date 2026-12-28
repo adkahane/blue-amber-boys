@@ -113,7 +113,7 @@ Source-derived interim character and background assets are documented in [public
 
 - Five brothers each have a normalized 320×320-per-frame 4-pose atlas.
 - The only supplied character poses are idle/movement/attack/hit-style candidates; complete animation sequences are not present.
-- The motel-room-double image is used as the Level 1 room prototype and repeated for room progression.
+- The motel-room-double image is used as the Level 1 room prototype. Level 1 uses five 1280px-wide room screens; clearing a room and reaching the far right transports the player to the far left of the next room.
 - The other level panels are extraction prototypes and are not seamless scrolling backgrounds.
 
 Do not treat these interim outputs as approved final art or as complete production sprite sheets.

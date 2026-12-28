@@ -1,11 +1,12 @@
 import Phaser from 'phaser';
 import { getCharacter } from '../config/characters.js';
+import levels from '../config/levels.js';
 
-const WORLD_WIDTH = 3840;
+const WORLD_WIDTH = 1280;
 const WORLD_HEIGHT = 720;
 const FLOOR_MIN_Y = 530;
 const FLOOR_MAX_Y = 650;
-const ROOM_WIDTH = 1280;
+const ROOM_COUNT = levels.blueAmberHotel.rooms;
 
 export default class GameScene extends Phaser.Scene {
   constructor() {
@@ -37,8 +38,8 @@ export default class GameScene extends Phaser.Scene {
     this.createHud();
     this.createInput();
 
-    this.cameras.main.startFollow(this.player, true, 0.12, 0.12);
-    this.cameras.main.setDeadzone(220, 120);
+    this.cameras.main.stopFollow();
+    this.cameras.main.setScroll(0, 0);
 
     const levelTitle = this.add.text(640, 120, 'LEVEL 1 — THE BLUE AMBER HOTEL', {
       fontFamily: 'Arial Black',
@@ -56,11 +57,9 @@ export default class GameScene extends Phaser.Scene {
   }
 
   createEnvironment() {
-    [640, 1920, 3200].forEach((x) => {
-      this.add.image(x, 360, 'motel-room-double')
-        .setDisplaySize(1280, 720)
-        .setDepth(-5);
-    });
+    this.add.image(640, 360, 'motel-room-double')
+      .setDisplaySize(1280, 720)
+      .setDepth(-5);
 
     this.playerCharacterGraphics = this.add.graphics().setDepth(12);
   }
@@ -102,11 +101,10 @@ export default class GameScene extends Phaser.Scene {
       texture.generateTexture('maid', 48, 96);
     }
 
-    const spawns = [
-      [760, 590], [1040, 585],
-      [1510, 590], [1860, 585],
-      [2790, 590], [3180, 585]
-    ];
+    const spawns = Array.from({ length: ROOM_COUNT * 2 }, (_, index) => [
+      index % 2 === 0 ? 760 : 1040,
+      index % 2 === 0 ? 590 : 585
+    ]);
     this.maids = spawns.map(([x, y], index) => {
       const maid = this.physics.add.sprite(x, y, 'maid');
       maid.setDepth(11);
@@ -172,7 +170,7 @@ export default class GameScene extends Phaser.Scene {
       color: '#88c0d0'
     }).setInteractive({ useHandCursor: true });
     this.titleText.on('pointerdown', () => this.scene.start('Title'));
-    this.roomText = this.add.text(1040, 78, 'ROOM 1 OF 3', {
+    this.roomText = this.add.text(1040, 78, `ROOM 1 OF ${ROOM_COUNT}`, {
       fontFamily: 'Arial',
       fontSize: '14px',
       fontStyle: 'bold',
@@ -268,18 +266,18 @@ export default class GameScene extends Phaser.Scene {
     this.updateMaids(time);
     this.checkPlayerAttack();
 
-    const rightDoorX = (this.roomIndex + 1) * ROOM_WIDTH - 90;
-    const roomStart = this.roomIndex * ROOM_WIDTH;
-    const roomEnd = roomStart + ROOM_WIDTH;
+    const rightDoorX = WORLD_WIDTH - 45;
     const roomCleared = this.maids
-      .filter((maid) => maid.spawnX >= roomStart && maid.spawnX < roomEnd)
+      .filter((maid) => maid.room === this.roomIndex)
       .every((maid) => maid.defeated);
     this.roomClearText.setText(roomCleared ? 'ROOM CLEAR — RIGHT DOOR OPEN' : 'DEFEAT MAIDS TO OPEN DOOR');
-    if (right && roomCleared && this.player.x >= rightDoorX && this.roomIndex < 2) {
+    if (right && roomCleared && this.player.x >= rightDoorX && this.roomIndex < ROOM_COUNT - 1) {
       this.roomIndex += 1;
-      this.player.x = this.roomIndex * ROOM_WIDTH + 90;
-      this.cameras.main.setScroll(this.roomIndex * ROOM_WIDTH, 0);
-      this.roomText.setText(`ROOM ${this.roomIndex + 1} OF 3`);
+      this.player.x = 90;
+      this.player.setX(90);
+      this.brotherSprite.setX(90);
+      this.cameras.main.setScroll(0, 0);
+      this.roomText.setText(`ROOM ${this.roomIndex + 1} OF ${ROOM_COUNT}`);
     }
 
     if (Phaser.Input.Keyboard.JustDown(this.keys.attackJ) || Phaser.Input.Keyboard.JustDown(this.keys.attackX)) {
@@ -290,11 +288,10 @@ export default class GameScene extends Phaser.Scene {
   updateMaids(time) {
     this.maids.forEach((maid) => {
       if (maid.defeated) return;
-      const activeRoom = Math.floor(maid.spawnX / ROOM_WIDTH);
-      maid.setVisible(activeRoom === this.roomIndex);
-      maid.healthBar.setVisible(activeRoom === this.roomIndex && maid.health < maid.maxHealth);
-      maid.healthBarBackground.setVisible(activeRoom === this.roomIndex && maid.health < maid.maxHealth);
-      if (activeRoom !== this.roomIndex) return;
+      maid.setVisible(maid.room === this.roomIndex);
+      maid.healthBar.setVisible(maid.room === this.roomIndex && maid.health < maid.maxHealth);
+      maid.healthBarBackground.setVisible(maid.room === this.roomIndex && maid.health < maid.maxHealth);
+      if (maid.room !== this.roomIndex) return;
 
       const dx = this.player.x - maid.x;
       const dy = this.floorY - maid.y;
@@ -333,8 +330,7 @@ export default class GameScene extends Phaser.Scene {
     if (!this.attacking) return;
     this.maids.forEach((maid) => {
       if (maid.defeated || maid.hitThisAttack) return;
-      const activeRoom = Math.floor(maid.spawnX / ROOM_WIDTH);
-      if (activeRoom !== this.roomIndex) return;
+      if (maid.room !== this.roomIndex) return;
       const inFront = this.facing === 'right'
         ? maid.x >= this.player.x - 20 && maid.x <= this.player.x + 105
         : maid.x <= this.player.x + 20 && maid.x >= this.player.x - 105;

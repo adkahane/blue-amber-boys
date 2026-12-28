@@ -10,7 +10,7 @@ export default class BootScene extends Phaser.Scene {
       this.load.spritesheet(
         `brother-${character}`,
         `/assets/interim/characters/${character}-4-pose-atlas.png`,
-        { frameWidth: 320, frameHeight: 320 }
+        { frameWidth: 380, frameHeight: 380 }
       );
     });
     this.load.image('motel-room-double', '/assets/interim/backgrounds/motel_room_double.jpeg');

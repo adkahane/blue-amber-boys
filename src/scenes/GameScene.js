@@ -81,7 +81,7 @@ export default class GameScene extends Phaser.Scene {
     const assetId = this.character.id === 'raphael' ? 'raffi' : this.character.id;
     this.brotherSprite = this.add.sprite(340, this.floorY, `brother-${assetId}`, 0)
       .setOrigin(0.5, 1)
-      .setScale(0.75)
+      .setScale(0.65)
       .setDepth(12);
     this.playerCharacterGraphics.setVisible(false);
   }
@@ -159,18 +159,30 @@ export default class GameScene extends Phaser.Scene {
       fontSize: '14px',
       color: '#ffffff'
     });
-    this.roomText = this.add.text(1040, 66, 'ROOM 1 OF 3', {
+    this.restartText = this.add.text(1040, 58, 'R RESTART', {
+      fontFamily: 'Arial',
+      fontSize: '12px',
+      color: '#88c0d0'
+    }).setInteractive({ useHandCursor: true });
+    this.restartText.on('pointerdown', () => this.scene.restart({ characterId: this.character.id }));
+    this.titleText = this.add.text(1160, 58, 'ESC TITLE', {
+      fontFamily: 'Arial',
+      fontSize: '12px',
+      color: '#88c0d0'
+    }).setInteractive({ useHandCursor: true });
+    this.titleText.on('pointerdown', () => this.scene.start('Title'));
+    this.roomText = this.add.text(1040, 78, 'ROOM 1 OF 3', {
       fontFamily: 'Arial',
       fontSize: '14px',
       fontStyle: 'bold',
       color: '#ffdc52'
     });
-    this.roomClearText = this.add.text(1040, 86, '', {
+    this.roomClearText = this.add.text(1040, 98, '', {
       fontFamily: 'Arial',
       fontSize: '12px',
       color: '#88c0d0'
     });
-    hud.add([backing, name, this.healthLabel, this.healthBackground, this.healthBar, this.scoreText, this.ticketsText, this.controlText, this.roomText, this.roomClearText]);
+    hud.add([backing, name, this.healthLabel, this.healthBackground, this.healthBar, this.scoreText, this.ticketsText, this.controlText, this.restartText, this.titleText, this.roomText, this.roomClearText]);
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => hud.destroy());
   }
@@ -185,6 +197,19 @@ export default class GameScene extends Phaser.Scene {
       jump: Phaser.Input.Keyboard.KeyCodes.SPACE,
       attackJ: Phaser.Input.Keyboard.KeyCodes.J,
       attackX: Phaser.Input.Keyboard.KeyCodes.X
+    });
+
+    this.restartHandler = () => this.scene.restart({ characterId: this.character.id });
+    this.titleHandler = () => this.scene.start('Title');
+    this.input.keyboard.on('keydown-R', this.restartHandler);
+    this.input.keyboard.on('keydown-ESC', this.titleHandler);
+    this.input.keyboard.on('keydown-ESCAPE', this.titleHandler);
+    this.input.keyboard.on('keydown-Escape', this.titleHandler);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.input.keyboard.off('keydown-R', this.restartHandler);
+      this.input.keyboard.off('keydown-ESC', this.titleHandler);
+      this.input.keyboard.off('keydown-ESCAPE', this.titleHandler);
+      this.input.keyboard.off('keydown-Escape', this.titleHandler);
     });
   }
 

@@ -39,17 +39,17 @@ def extract_character_sheets() -> None:
             if bounds:
                 frame = frame.crop(bounds)
 
-            normalized = Image.new("RGBA", (320, 320), (0, 0, 0, 0))
-            x = (320 - frame.width) // 2
-            y = 316 - frame.height
+            normalized = Image.new("RGBA", (380, 380), (0, 0, 0, 0))
+            x = (380 - frame.width) // 2
+            y = 376 - frame.height
             normalized.paste(frame, (x, y), frame)
             normalized.save(character_dir / f"{character}-pose-{column + 1}.png")
             normalized_frames.append(normalized)
 
         mirrored_frames = [frame.transpose(Image.Transpose.FLIP_LEFT_RIGHT) for frame in normalized_frames]
-        atlas = Image.new("RGBA", (2560, 320), (0, 0, 0, 0))
+        atlas = Image.new("RGBA", (3040, 380), (0, 0, 0, 0))
         for column, frame in enumerate(normalized_frames + mirrored_frames):
-            atlas.paste(frame, (column * 320, 0), frame)
+            atlas.paste(frame, (column * 380, 0), frame)
         atlas.save(character_dir / f"{character}-4-pose-atlas.png")
         source_row = source.crop((0, row_edges[row], source.width, row_edges[row + 1]))
         source_row.save(character_dir / f"{character}-4-pose-sheet.png")

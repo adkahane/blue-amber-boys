@@ -90,27 +90,27 @@ export default class CharacterSelectScene extends Phaser.Scene {
     const cardXs = [128, 368, 608, 848, 1088];
     characters.forEach((character, index) => {
       const x = cardXs[index];
-      const card = this.add.rectangle(x, 310, 220, 330, 0xf4efe3)
+      const card = this.add.rectangle(x, 285, 220, 330, 0xf4efe3)
         .setStrokeStyle(3, 0x26334d);
       const border = this.add.graphics();
       this.cardBorders[index] = border;
       const assetId = character.id === 'raphael' ? 'raffi' : character.id;
-      this.add.image(x, 430, `brother-${assetId}`, 0)
+      this.add.image(x, 405, `brother-${assetId}`, 0)
         .setOrigin(0.5, 1)
-        .setScale(0.68);
-      this.add.text(x, 475, character.name, {
+        .setScale(0.58);
+      this.add.text(x, 438, character.name, {
         fontFamily: 'Arial Black',
         fontSize: '24px',
         color: '#202530'
       }).setOrigin(0.5);
-      this.add.text(x, 506, `${character.age} YEARS OLD`, {
+      this.add.text(x, 466, `${character.age} YEARS OLD`, {
         fontFamily: 'Arial',
         fontSize: '14px',
         fontStyle: 'bold',
         color: '#596174'
       }).setOrigin(0.5);
 
-      const zone = this.add.zone(x, 310, 220, 330).setInteractive({ useHandCursor: true });
+      const zone = this.add.zone(x, 285, 220, 330).setInteractive({ useHandCursor: true });
       zone.on('pointerdown', () => this.selectCharacter(index));
       zone.on('pointerover', () => card.setFillStyle(0xffffff));
       zone.on('pointerout', () => card.setFillStyle(0xf4efe3));
@@ -180,7 +180,7 @@ export default class CharacterSelectScene extends Phaser.Scene {
       border.clear();
       if (borderIndex === index) {
         border.lineStyle(7, 0xffdc52);
-        border.strokeRect([128, 368, 608, 848, 1088][borderIndex] - 114, 153, 228, 314);
+        border.strokeRect([128, 368, 608, 848, 1088][borderIndex] - 114, 128, 228, 314);
       }
     });
 

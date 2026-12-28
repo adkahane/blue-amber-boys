@@ -38,6 +38,9 @@ export default class GameScene extends Phaser.Scene {
     this.invulnerableUntil = 0;
     this.playerHurtUntil = 0;
     this.playerHealth = 100;
+    this.playerLives = data.playerLives ?? 3;
+    this.currentLevelLives = this.playerLives;
+    this.respawning = false;
     this.facing = 'right';
     this.jumpBaseOffset = 0;
 
@@ -91,15 +94,14 @@ export default class GameScene extends Phaser.Scene {
   }
 
   createPlayer() {
-    if (!this.textures.exists('player-body')) {
+    if (!this.textures.exists('player-hitbox')) {
       const texture = this.make.graphics({ x: 0, y: 0, add: false });
-      texture.fillStyle(0xffffff);
-      texture.fillRect(0, 0, 48, 110);
-      texture.generateTexture('player-body', 48, 110);
+      texture.generateTexture('player-hitbox', 48, 110);
     }
 
-    this.player = this.physics.add.sprite(340, this.floorY - this.playerHeight / 2, 'player-body');
+    this.player = this.physics.add.sprite(340, this.floorY - this.playerHeight / 2, 'player-hitbox');
     this.player.setVisible(false);
+    this.player.setAlpha(0);
     this.player.setCollideWorldBounds(true);
     this.player.body.setSize(42, Math.max(70, this.playerHeight));
     this.player.body.setOffset(3, 0);
@@ -185,6 +187,12 @@ export default class GameScene extends Phaser.Scene {
     });
     this.healthBackground = this.add.rectangle(98, 58, 220, 18, 0x596174).setOrigin(0, 0.5);
     this.healthBar = this.add.rectangle(98, 58, 176, 18, 0xef3340).setOrigin(0, 0.5);
+    this.livesText = this.add.text(24, 78, `LIVES ${this.playerLives}`, {
+      fontFamily: 'Arial',
+      fontSize: '14px',
+      fontStyle: 'bold',
+      color: '#ffdc52'
+    });
     this.scoreText = this.add.text(370, 22, 'SCORE\n000000', {
       fontFamily: 'Arial',
       fontSize: '15px',
@@ -225,7 +233,7 @@ export default class GameScene extends Phaser.Scene {
       fontSize: '12px',
       color: '#88c0d0'
     });
-    hud.add([backing, name, this.healthLabel, this.healthBackground, this.healthBar, this.scoreText, this.ticketsText, this.controlText, this.restartText, this.titleText, this.roomText, this.roomClearText]);
+    hud.add([backing, name, this.healthLabel, this.healthBackground, this.healthBar, this.livesText, this.scoreText, this.ticketsText, this.controlText, this.restartText, this.titleText, this.roomText, this.roomClearText]);
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => hud.destroy());
   }
@@ -257,6 +265,7 @@ export default class GameScene extends Phaser.Scene {
   }
 
   update(time, delta) {
+    if (this.respawning) return;
     const dt = Math.min(delta / 1000, 0.032);
     const left = this.cursors.left.isDown || this.keys.left.isDown;
     const right = this.cursors.right.isDown || this.keys.right.isDown;
@@ -374,9 +383,9 @@ export default class GameScene extends Phaser.Scene {
           maid.attackCooldown = time + 1100;
           this.damagePlayer(maid);
         }
-      } else if (distance < 330 && Math.abs(dy) < 130) {
+      } else if (distance < 520 && Math.abs(dy) < 170) {
         maid.state = 'move';
-        maid.setVelocityX(maid.direction * 55);
+        maid.setVelocityX(maid.direction * 78);
       } else {
         maid.state = 'idle';
         maid.setVelocityX(0);
@@ -443,6 +452,60 @@ export default class GameScene extends Phaser.Scene {
     this.playerHurtUntil = this.time.now + 350;
     this.playerHealth = Math.max(0, this.playerHealth - 10);
     this.healthBar.width = 176 * (this.playerHealth / 100);
+    if (this.playerHealth <= 0) this.loseLife();
+  }
+
+  loseLife() {
+    if (this.respawning) return;
+    this.playerLives -= 1;
+    if (this.livesText) this.livesText.setText(`LIVES ${this.playerLives}`);
+    if (this.playerLives <= 0) {
+      this.scene.restart({
+        characterId: this.character.id,
+        levelKey: this.levelKey,
+        levelId: this.level.id,
+        playerLives: 3
+      });
+      return;
+    }
+
+    this.respawning = true;
+    this.player.setVisible(false);
+    this.brotherSprite.setVisible(false);
+    this.player.body.enable = false;
+
+    let seconds = 3;
+    this.respawnText = this.add.text(640, 360, String(seconds), {
+      fontFamily: 'Arial Black',
+      fontSize: '72px',
+      color: '#ffdc52',
+      stroke: '#2a1738',
+      strokeThickness: 12
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(100);
+
+    this.respawnEvent = this.time.addEvent({
+      delay: 1000,
+      repeat: 2,
+      callback: () => {
+        seconds -= 1;
+        if (seconds > 0) {
+          this.respawnText.setText(String(seconds));
+        } else {
+          this.respawnEvent.remove();
+          this.respawnText.destroy();
+          this.respawning = false;
+          this.playerHealth = 100;
+          this.healthBar.width = 176;
+          this.player.body.enable = true;
+          this.player.setPosition(90, this.floorY - this.playerHeight / 2);
+          this.player.setVisible(true);
+          this.player.setAlpha(0);
+          this.brotherSprite.setPosition(90, this.floorY);
+          this.brotherSprite.setVisible(true);
+          this.invulnerableUntil = this.time.now + 1000;
+        }
+      }
+    });
   }
 
   damageBoss() {
@@ -460,6 +523,10 @@ export default class GameScene extends Phaser.Scene {
   completeLevel() {
     const keys = ['blueAmberHotel', 'madisonAvenue', 'boardwalk', 'arcade'];
     const index = keys.indexOf(this.levelKey);
+    if (index === keys.length - 1) {
+      this.scene.start('Win');
+      return;
+    }
     const nextKey = keys[Math.min(index + 1, keys.length - 1)];
     this.scene.start('Cutscene', {
       characterId: this.character.id,

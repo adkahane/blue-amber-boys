@@ -1,0 +1,57 @@
+import Phaser from 'phaser';
+import levels from '../config/levels.js';
+
+export default class LevelSelectScene extends Phaser.Scene {
+  constructor() {
+    super('LevelSelect');
+  }
+
+  create(data) {
+    this.characterId = data.characterId;
+    this.levelKeys = Object.keys(levels);
+    this.selectedIndex = 0;
+
+    this.add.rectangle(0, 0, 1280, 720, 0x17223b).setOrigin(0);
+    this.add.text(640, 70, 'SELECT LEVEL', {
+      fontFamily: 'Arial Black', fontSize: '48px', color: '#ffdc52',
+      stroke: '#2a1738', strokeThickness: 10
+    }).setOrigin(0.5);
+
+    this.levelButtons = this.levelKeys.map((key, index) => {
+      const y = 190 + index * 105;
+      const level = levels[key];
+      const box = this.add.rectangle(640, y, 620, 78, 0xf4efe3)
+        .setStrokeStyle(4, 0x26334d)
+        .setInteractive({ useHandCursor: true });
+      const label = this.add.text(640, y, `${index + 1}. ${level.name}`, {
+        fontFamily: 'Arial Black', fontSize: '26px', color: '#202530'
+      }).setOrigin(0.5);
+      box.on('pointerdown', () => this.selectLevel(index));
+      box.on('pointerover', () => box.setFillStyle(0xffffff));
+      box.on('pointerout', () => box.setFillStyle(0xf4efe3));
+      return { box, label };
+    });
+
+    this.input.keyboard.on('keydown-UP', () => this.selectLevel((this.selectedIndex - 1 + this.levelKeys.length) % this.levelKeys.length));
+    this.input.keyboard.on('keydown-DOWN', () => this.selectLevel((this.selectedIndex + 1) % this.levelKeys.length));
+    this.input.keyboard.on('keydown-ENTER', () => this.startLevel());
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.input.keyboard.removeAllListeners();
+    });
+    this.selectLevel(0);
+  }
+
+  selectLevel(index) {
+    this.selectedIndex = index;
+    this.levelButtons.forEach(({ box }, i) => box.setStrokeStyle(4, i === index ? 0xef3340 : 0x26334d));
+  }
+
+  startLevel() {
+    this.scene.start('Cutscene', {
+      characterId: this.characterId,
+      levelId: levels[this.levelKeys[this.selectedIndex]].id,
+      levelKey: this.levelKeys[this.selectedIndex],
+      nextLevelIndex: this.selectedIndex
+    });
+  }
+}

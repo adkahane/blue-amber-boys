@@ -14,6 +14,9 @@ export default class BootScene extends Phaser.Scene {
       );
     });
     this.load.image('motel-room-double', '/assets/interim/backgrounds/motel_room_double.jpeg');
+    this.load.image('street-walk', '/assets/interim/backgrounds/street_walk.jpeg');
+    this.load.image('boardwalk', '/assets/interim/backgrounds/boardwalk_2.jpeg');
+    this.load.image('arcade-inside', '/assets/interim/backgrounds/arcade_inside.jpeg');
   }
 
   create() {

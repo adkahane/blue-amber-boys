@@ -204,7 +204,7 @@ export default class CharacterSelectScene extends Phaser.Scene {
   confirmCharacter() {
     if (this.scene.isActive()) {
       this.scene.stop();
-      this.scene.start('Game', { characterId: characters[this.selectedIndex].id });
+      this.scene.start('LevelSelect', { characterId: characters[this.selectedIndex].id });
     }
   }
 }

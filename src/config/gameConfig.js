@@ -3,6 +3,9 @@ import BootScene from '../scenes/BootScene.js';
 import TitleScene from '../scenes/TitleScene.js';
 import CharacterSelectScene from '../scenes/CharacterSelectScene.js';
 import GameScene from '../scenes/GameScene.js';
+import LevelSelectScene from '../scenes/LevelSelectScene.js';
+import CutsceneScene from '../scenes/CutsceneScene.js';
+import LevelLaunchScene from '../scenes/LevelLaunchScene.js';
 
 const gameConfig = {
   type: Phaser.AUTO,
@@ -20,7 +23,7 @@ const gameConfig = {
       debug: false
     }
   },
-  scene: [BootScene, TitleScene, CharacterSelectScene, GameScene]
+  scene: [BootScene, TitleScene, CharacterSelectScene, LevelSelectScene, CutsceneScene, LevelLaunchScene, GameScene]
 };
 
 export default gameConfig;

@@ -20,7 +20,7 @@ def extract_character_sheets() -> None:
 
     columns = 4
     rows = 5
-    column_edges = [round(source.width * i / columns) for i in range(columns + 1)]
+    column_edges = [0, round(source.width / columns), round(source.width * 2 / columns), 980, source.width]
     row_edges = [round(source.height * i / rows) for i in range(rows + 1)]
 
     for row, character in enumerate(CHARACTERS):

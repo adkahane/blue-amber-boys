@@ -22,6 +22,7 @@ export default class GameScene extends Phaser.Scene {
     this.attacking = false;
     this.attackCooldown = false;
     this.invulnerableUntil = 0;
+    this.playerHurtUntil = 0;
     this.playerHealth = 100;
     this.roomIndex = 0;
     this.facing = 'right';
@@ -259,7 +260,9 @@ export default class GameScene extends Phaser.Scene {
     this.brotherSprite.setPosition(this.player.x, this.floorY - this.jumpOffset);
     const leftFacing = this.facing === 'left';
     const spriteOffset = leftFacing ? 4 : 0;
-    const pose = this.attacking ? 2 : (this.isJumping ? 1 : (left || right ? 1 : 0));
+    const pose = this.time.now < this.playerHurtUntil
+      ? 3
+      : (this.attacking ? 2 : (this.isJumping ? 1 : (left || right ? 1 : 0)));
     this.brotherSprite.setFrame(pose + spriteOffset);
 
     this.updateMaids(time);
@@ -351,6 +354,7 @@ export default class GameScene extends Phaser.Scene {
   damagePlayer(maid) {
     if (this.time.now < this.invulnerableUntil) return;
     this.invulnerableUntil = this.time.now + 900;
+    this.playerHurtUntil = this.time.now + 350;
     this.playerHealth = Math.max(0, this.playerHealth - 10);
     this.healthBar.width = 176 * (this.playerHealth / 100);
   }

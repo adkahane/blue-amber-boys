@@ -4,7 +4,7 @@ const characters = [
     name: 'ARI',
     color: '#ef3340',
     age: 13,
-    personality: 'Confident, calm, and naturally in charge.',
+    personality: 'Confident, collected, and cool.',
     fightingStyle: 'Balanced and technically precise.',
     attributes: { power: 7, speed: 7, defense: 6, health: 7, technique: 9 }
   },
@@ -22,7 +22,7 @@ const characters = [
     name: 'ADAM',
     color: '#ffd600',
     age: 11,
-    personality: 'Rebellious, energetic, and eager to stand out.',
+    personality: 'Rebellious, flashy, and a bit of a short fuse.',
     fightingStyle: 'Fast, agile, and versatile.',
     attributes: { power: 7, speed: 9, defense: 6, health: 6, technique: 7 }
   },
@@ -31,7 +31,7 @@ const characters = [
     name: 'NATAN',
     color: '#20c933',
     age: 9,
-    personality: 'Serious, straight-laced, and all business.',
+    personality: 'Serious. Here for business.',
     fightingStyle: 'Slow, powerful, and highly durable.',
     attributes: { power: 9, speed: 4, defense: 9, health: 10, technique: 5 }
   },

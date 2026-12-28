@@ -24,6 +24,24 @@
       "id": "raffi",
       "file": "characters/raffi-4-pose-sheet.png",
       "poses": 4
+    },
+    {
+      "id": "mrs-emma",
+      "role": "level-1-boss",
+      "file": "characters/mrs-emma-4-pose-atlas.png",
+      "poses": 4
+    },
+    {
+      "id": "maid-1",
+      "role": "level-1-enemy",
+      "file": "characters/maid-1-4-pose-atlas.png",
+      "poses": 4
+    },
+    {
+      "id": "maid-2",
+      "role": "level-1-enemy",
+      "file": "characters/maid-2-4-pose-atlas.png",
+      "poses": 4
     }
   ],
   "backgrounds": [

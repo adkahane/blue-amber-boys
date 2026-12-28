@@ -11,6 +11,7 @@ SPRITE_SOURCE = REFERENCE_DIR / "Pixel Art Fighting Game Sprite Sheet-1.png"
 BACKGROUND_SOURCE = REFERENCE_DIR / "Retro Beat-’Em-Up Game Asset Sheet-2.png"
 
 CHARACTERS = ("ari", "ben", "adam", "natan", "raffi")
+MAID_CHARACTERS = ("mrs-emma", "maid-1", "maid-2")
 
 
 def extract_character_sheets() -> None:
@@ -34,6 +35,96 @@ def extract_character_sheets() -> None:
                     row_edges[row + 1],
                 )
             )
+            alpha = frame.getchannel("A").point(lambda value: 255 if value > 16 else 0)
+            bounds = alpha.getbbox()
+            if bounds:
+                frame = frame.crop(bounds)
+
+            normalized = Image.new("RGBA", (380, 380), (0, 0, 0, 0))
+            x = (380 - frame.width) // 2
+            y = 376 - frame.height
+            normalized.paste(frame, (x, y), frame)
+            normalized.save(character_dir / f"{character}-pose-{column + 1}.png")
+            normalized_frames.append(normalized)
+
+        mirrored_frames = [frame.transpose(Image.Transpose.FLIP_LEFT_RIGHT) for frame in normalized_frames]
+        atlas = Image.new("RGBA", (3040, 380), (0, 0, 0, 0))
+        for column, frame in enumerate(normalized_frames + mirrored_frames):
+            atlas.paste(frame, (column * 380, 0), frame)
+        atlas.save(character_dir / f"{character}-4-pose-atlas.png")
+        source_row = source.crop((0, row_edges[row], source.width, row_edges[row + 1]))
+        source_row.save(character_dir / f"{character}-4-pose-sheet.png")
+
+
+def remove_near_white_background(image: Image.Image) -> Image.Image:
+    rgb = image.convert("RGB")
+    pixels = rgb.load()
+    near_white = [
+        [False] * rgb.width for _ in range(rgb.height)
+    ]
+    for y in range(rgb.height):
+        for x in range(rgb.width):
+            r, g, b = pixels[x, y]
+            if min(r, g, b) >= 238 and max(r, g, b) - min(r, g, b) <= 18:
+                near_white[y][x] = True
+
+    from collections import deque
+
+    connected = set()
+    queue = deque()
+    for x in range(rgb.width):
+        if near_white[0][x]:
+            queue.append((x, 0))
+        if near_white[rgb.height - 1][x]:
+            queue.append((x, rgb.height - 1))
+    for y in range(rgb.height):
+        if near_white[y][0]:
+            queue.append((0, y))
+        if near_white[y][rgb.width - 1]:
+            queue.append((rgb.width - 1, y))
+
+    while queue:
+        x, y = queue.popleft()
+        if (x, y) in connected:
+            continue
+        connected.add((x, y))
+        for nx, ny in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+            if 0 <= nx < rgb.width and 0 <= ny < rgb.height and near_white[ny][nx] and (nx, ny) not in connected:
+                queue.append((nx, ny))
+
+    output = rgb.convert("RGBA")
+    alpha = output.getchannel("A")
+    alpha_pixels = alpha.load()
+    for x, y in connected:
+        alpha_pixels[x, y] = 0
+    output.putalpha(alpha)
+    return output
+
+
+def extract_maid_sheets() -> None:
+    source_path = OUTPUT_DIR / "characters" / "level-1-maids.jpeg"
+    if not source_path.exists():
+        source_path = REFERENCE_DIR / "level-1-maids.jpeg"
+    if not source_path.exists():
+        raise FileNotFoundError("level-1-maids.jpeg reference was not found")
+
+    source = Image.open(source_path).convert("RGB")
+    character_dir = OUTPUT_DIR / "characters"
+    character_dir.mkdir(parents=True, exist_ok=True)
+
+    column_edges = [0, round(source.width / 4), round(source.width * 2 / 4), 1040, source.width]
+    row_edges = [round(source.height * i / 3) for i in range(4)]
+
+    for row, character in enumerate(MAID_CHARACTERS):
+        normalized_frames = []
+        for column in range(4):
+            frame = source.crop((
+                column_edges[column],
+                row_edges[row],
+                column_edges[column + 1],
+                row_edges[row + 1]
+            ))
+            frame = remove_near_white_background(frame)
             alpha = frame.getchannel("A").point(lambda value: 255 if value > 16 else 0)
             bounds = alpha.getbbox()
             if bounds:
@@ -90,4 +181,5 @@ def extract_backgrounds() -> None:
 if __name__ == "__main__":
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     extract_character_sheets()
+    extract_maid_sheets()
     extract_backgrounds()

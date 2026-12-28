@@ -13,6 +13,13 @@ export default class BootScene extends Phaser.Scene {
         { frameWidth: 380, frameHeight: 380 }
       );
     });
+    ['mrs-emma', 'maid-1', 'maid-2'].forEach((character) => {
+      this.load.spritesheet(
+        `enemy-${character}`,
+        `/assets/interim/characters/${character}-4-pose-atlas.png`,
+        { frameWidth: 380, frameHeight: 380 }
+      );
+    });
     this.load.image('motel-room-double', '/assets/interim/backgrounds/motel_room_double.jpeg');
     this.load.image('street-walk', '/assets/interim/backgrounds/street_walk.jpeg');
     this.load.image('boardwalk', '/assets/interim/backgrounds/boardwalk_2.jpeg');

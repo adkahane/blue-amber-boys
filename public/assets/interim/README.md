@@ -19,6 +19,16 @@ The character source sheet has five character rows and four pose columns. The ex
 
 The sheets contain four supplied poses only. They do not contain complete, consistently authored idle, walk, run, jump, attack, hit, knockdown, and defeat animation sequences.
 
+## Level 1 maids
+
+The supplied `level-1-maids.jpeg` sheet is arranged in three rows and four poses:
+
+- Mrs. Emma — Level 1 boss
+- Maid 1 — Level 1 enemy
+- Maid 2 — Level 1 enemy
+
+Each row is extracted into a 4-pose source sheet, four individual pose PNGs, and an 8-frame atlas with mirrored left-facing copies. Near-white connected background areas are removed with transparency.
+
 ## Backgrounds
 
 The four level panels are cropped from the lower half of the source sheet as:

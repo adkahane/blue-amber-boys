@@ -115,20 +115,6 @@ export default class GameScene extends Phaser.Scene {
   }
 
   createMaidEnemies() {
-    if (!this.textures.exists('maid')) {
-      const texture = this.make.graphics({ x: 0, y: 0, add: false });
-      texture.fillStyle(0x5b3d32);
-      texture.fillRect(13, 2, 22, 16);
-      texture.fillStyle(0xf2d2bd);
-      texture.fillRect(14, 10, 20, 20);
-      texture.fillStyle(0xffffff);
-      texture.fillRect(8, 28, 32, 48);
-      texture.fillStyle(0x8b9bb3);
-      texture.fillRect(10, 76, 12, 20);
-      texture.fillRect(26, 76, 12, 20);
-      texture.generateTexture('maid', 48, 96);
-    }
-
     const spawns = this.levelType === 'rooms'
       ? Array.from({ length: this.level.rooms * 2 }, (_, index) => [
           index % 2 === 0 ? 760 : 1040,
@@ -139,9 +125,11 @@ export default class GameScene extends Phaser.Scene {
           index % 2 === 0 ? 590 : 585
         ]);
     this.maids = spawns.map(([x, y], index) => {
-      const maid = this.physics.add.sprite(x, y, 'maid');
+      const texture = index % 2 === 0 ? 'enemy-maid-1' : 'enemy-maid-2';
+      const maid = this.physics.add.sprite(x, y, texture, 0);
       maid.setDepth(11);
       maid.setOrigin(0.5, 1);
+      maid.setScale(0.58);
       maid.setCollideWorldBounds(true);
       maid.body.setSize(34, 92);
       maid.health = 60;
@@ -162,8 +150,8 @@ export default class GameScene extends Phaser.Scene {
     });
 
     const bossX = this.levelType === 'rooms' ? 1100 : this.worldWidth - 180;
-    this.boss = this.physics.add.sprite(bossX, 590, 'maid');
-    this.boss.setDepth(12).setOrigin(0.5, 1).setScale(1.8);
+    this.boss = this.physics.add.sprite(bossX, 590, 'enemy-mrs-emma', 0);
+    this.boss.setDepth(12).setOrigin(0.5, 1).setScale(0.75);
     this.boss.setCollideWorldBounds(true);
     this.boss.health = 180;
     this.boss.maxHealth = 180;
@@ -372,27 +360,39 @@ export default class GameScene extends Phaser.Scene {
 
       if (maid.state === 'hurt' && time < maid.hurtUntil) {
         maid.setTint(0xff7777);
+        maid.setFrame(maid.direction < 0 ? 7 : 3);
         return;
       }
       maid.clearTint();
 
-      if (distance < 75 && Math.abs(dy) < 90) {
+      if (distance < 170 && Math.abs(dy) < 90) {
         maid.state = 'attack';
         maid.setVelocityX(0);
         if (time > maid.attackCooldown) {
           maid.attackCooldown = time + 1100;
-          this.damagePlayer(maid);
+          maid.setFrame(maid.direction < 0 ? 6 : 2);
+          maid.state = 'attacking';
+          this.time.delayedCall(220, () => {
+            if (!maid.defeated && this.characterCanBeHitBy(maid, 170)) {
+              this.damagePlayer(maid);
+            }
+          });
+          this.time.delayedCall(520, () => {
+            if (!maid.defeated && maid.state === 'attacking') maid.state = 'attack';
+          });
         }
+        if (maid.state !== 'attacking') maid.setFrame(maid.direction < 0 ? 4 : 0);
       } else if (distance < 520 && Math.abs(dy) < 170) {
         maid.state = 'move';
         maid.setVelocityX(maid.direction * 78);
+        maid.setFrame(maid.direction < 0 ? 5 : 1);
       } else {
         maid.state = 'idle';
         maid.setVelocityX(0);
+        maid.setFrame(maid.direction < 0 ? 4 : 0);
         if (distance > 20) maid.direction = dx < 0 ? -1 : 1;
       }
 
-      maid.setFlipX(maid.direction < 0);
       maid.healthBar.setPosition(maid.x, maid.y - 105);
       maid.healthBarBackground.setPosition(maid.x, maid.y - 105);
     });
@@ -407,11 +407,41 @@ export default class GameScene extends Phaser.Scene {
     }
     if (this.boss && this.boss.visible && !this.boss.defeated) {
       const dx = this.player.x - this.boss.x;
-      this.boss.setFlipX(dx < 0);
-      if (Math.abs(dx) > 80) this.boss.setVelocityX(dx < 0 ? -50 : 50);
-      else this.boss.setVelocityX(0);
+      this.boss.direction = dx < 0 ? -1 : 1;
+      if (Math.abs(dx) > 260) {
+        this.boss.setVelocityX(dx < 0 ? -50 : 50);
+        this.boss.setFrame(this.boss.direction < 0 ? 5 : 1);
+      } else {
+        this.boss.setVelocityX(0);
+        if (this.time.now > (this.boss.attackCooldown || 0) && this.boss.state !== 'attacking') {
+          this.boss.attackCooldown = this.time.now + 1400;
+          this.boss.state = 'attacking';
+          this.boss.setFrame(this.boss.direction < 0 ? 6 : 2);
+          this.time.delayedCall(260, () => {
+            if (this.boss.visible && this.characterCanBeHitBy(this.boss, 260)) {
+              this.damagePlayer(this.boss);
+            }
+          });
+          this.time.delayedCall(600, () => {
+            if (this.boss.visible) this.boss.state = 'idle';
+          });
+        }
+      }
       this.bossHealthBar.setPosition(this.boss.x, this.boss.y - 145);
     }
+  }
+
+  characterCanBeHitBy(attacker, reach) {
+    const yDistance = Math.abs(attacker.y - this.brotherSprite.y);
+    const facingRight = (attacker.direction ?? (this.player.x >= attacker.x ? 1 : -1)) >= 0;
+    const attackBox = facingRight
+      ? { left: attacker.x, right: attacker.x + reach }
+      : { left: attacker.x - reach, right: attacker.x };
+    const playerLeft = this.player.x - 45;
+    const playerRight = this.player.x + 45;
+    return yDistance < 180 &&
+      attackBox.right >= playerLeft &&
+      attackBox.left <= playerRight;
   }
 
   checkPlayerAttack() {
@@ -547,7 +577,10 @@ export default class GameScene extends Phaser.Scene {
       angle: 90,
       alpha: 0.45,
       duration: 380,
-      onComplete: () => maid.disableBody(true, false)
+      onComplete: () => {
+        maid.disableBody(true, false);
+        maid.destroy();
+      }
     });
   }
 

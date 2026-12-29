@@ -29,6 +29,16 @@ The supplied `level-1-maids.jpeg` sheet is arranged in three rows and four poses
 
 Each row is extracted into a 4-pose source sheet, four individual pose PNGs, and an 8-frame atlas with mirrored left-facing copies. Near-white connected background areas are removed with transparency.
 
+## Levels 2–4 enemies
+
+The supplied `street-characters.jpeg`, `boardwalk-characters.jpeg`, and `arcade-characters.jpeg` sheets each use three character rows and four pose columns. The two upper rows are the regular enemy variants; the bottom row is the level boss:
+
+- Level 2 — Street Skater, Street Cyclist, Street Lifeguard
+- Level 3 — Boardwalk Surfer, Boardwalk Beachgoer, Boardwalk Lifeguard
+- Level 4 — Arcade Employee, Arcade Teen, Arcade Bouncer
+
+Each character is extracted into a four-pose sheet, four transparent pose PNGs, and an 8-frame atlas with mirrored left-facing copies. The attack-pose crop extends through source x=1040 so extended fists and held items are not clipped at the standard column boundary.
+
 ## Backgrounds
 
 The four level panels are cropped from the lower half of the source sheet as:

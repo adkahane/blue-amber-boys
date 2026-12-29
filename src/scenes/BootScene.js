@@ -13,7 +13,12 @@ export default class BootScene extends Phaser.Scene {
         { frameWidth: 380, frameHeight: 380 }
       );
     });
-    ['mrs-emma', 'maid-1', 'maid-2'].forEach((character) => {
+    [
+      'mrs-emma', 'maid-1', 'maid-2',
+      'street-skater', 'street-cyclist', 'street-lifeguard',
+      'boardwalk-surfer', 'boardwalk-beachgoer', 'boardwalk-lifeguard',
+      'arcade-employee', 'arcade-teen', 'arcade-bouncer'
+    ].forEach((character) => {
       this.load.spritesheet(
         `enemy-${character}`,
         `/assets/interim/characters/${character}-4-pose-atlas.png`,

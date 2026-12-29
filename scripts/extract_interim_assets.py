@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Sequence
 
 from PIL import Image
 
@@ -12,6 +13,21 @@ BACKGROUND_SOURCE = REFERENCE_DIR / "Retro Beat-’Em-Up Game Asset Sheet-2.png"
 
 CHARACTERS = ("ari", "ben", "adam", "natan", "raffi")
 MAID_CHARACTERS = ("mrs-emma", "maid-1", "maid-2")
+LEVEL_ENEMY_SHEETS = (
+    (
+        "street-characters.jpeg",
+        ("street-skater", "street-cyclist", "street-lifeguard"),
+    ),
+    (
+        "boardwalk-characters.jpeg",
+        ("boardwalk-surfer", "boardwalk-beachgoer", "boardwalk-lifeguard"),
+    ),
+    (
+        "arcade-characters.jpeg",
+        ("arcade-employee", "arcade-teen", "arcade-bouncer"),
+    ),
+)
+POSE_COLUMN_EDGES = (0, 336, 672, 1040, 1344)
 
 
 def extract_character_sheets() -> None:
@@ -113,16 +129,30 @@ def extract_maid_sheets() -> None:
     character_dir.mkdir(parents=True, exist_ok=True)
 
     column_edges = [0, round(source.width / 4), round(source.width * 2 / 4), 1040, source.width]
-    row_edges = [round(source.height * i / 3) for i in range(4)]
+    extract_pose_rows(
+        source,
+        character_dir,
+        MAID_CHARACTERS,
+        column_edges,
+        [round(source.height * i / 3) for i in range(4)],
+    )
 
-    for row, character in enumerate(MAID_CHARACTERS):
+
+def extract_pose_rows(
+    source: Image.Image,
+    character_dir: Path,
+    characters: tuple[str, ...],
+    column_edges: Sequence[int],
+    row_edges: Sequence[int],
+) -> None:
+    for row, character in enumerate(characters):
         normalized_frames = []
         for column in range(4):
             frame = source.crop((
                 column_edges[column],
                 row_edges[row],
                 column_edges[column + 1],
-                row_edges[row + 1]
+                row_edges[row + 1],
             ))
             frame = remove_near_white_background(frame)
             alpha = frame.getchannel("A").point(lambda value: 255 if value > 16 else 0)
@@ -144,6 +174,17 @@ def extract_maid_sheets() -> None:
         atlas.save(character_dir / f"{character}-4-pose-atlas.png")
         source_row = source.crop((0, row_edges[row], source.width, row_edges[row + 1]))
         source_row.save(character_dir / f"{character}-4-pose-sheet.png")
+
+
+def extract_level_enemy_sheets() -> None:
+    character_dir = OUTPUT_DIR / "characters"
+    for filename, characters in LEVEL_ENEMY_SHEETS:
+        source_path = character_dir / filename
+        if not source_path.exists():
+            raise FileNotFoundError(f"{filename} reference was not found in {character_dir}")
+        source = Image.open(source_path).convert("RGB")
+        row_edges = [round(source.height * i / 3) for i in range(4)]
+        extract_pose_rows(source, character_dir, characters, POSE_COLUMN_EDGES, row_edges)
 
 
 def extract_backgrounds() -> None:
@@ -182,4 +223,5 @@ if __name__ == "__main__":
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     extract_character_sheets()
     extract_maid_sheets()
+    extract_level_enemy_sheets()
     extract_backgrounds()

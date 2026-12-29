@@ -146,15 +146,15 @@ export default class CharacterSelectScene extends Phaser.Scene {
       this.attributeBars[index] = this.add.graphics();
     });
 
-    this.confirmText = this.add.text(640, 684, 'CONFIRM CHARACTER', {
+    this.confirmText = this.add.text(640, 690, 'CONFIRM CHARACTER', {
       fontFamily: 'Arial Black',
       fontSize: '22px',
       color: '#202530'
     }).setOrigin(0.5);
-    this.confirmBackground = this.add.rectangle(640, 684, 310, 50, 0xffdc52)
+    this.confirmBackground = this.add.rectangle(640, 690, 310, 45, 0xffdc52)
       .setStrokeStyle(4, 0xffffff);
     this.confirmText.setDepth(2);
-    const confirmZone = this.add.zone(640, 684, 310, 50).setInteractive({ useHandCursor: true });
+    const confirmZone = this.add.zone(640, 690, 310, 45).setInteractive({ useHandCursor: true });
     confirmZone.on('pointerover', () => this.confirmBackground.setFillStyle(0xffffff));
     confirmZone.on('pointerout', () => this.confirmBackground.setFillStyle(0xffdc52));
     confirmZone.on('pointerdown', () => this.confirmCharacter());

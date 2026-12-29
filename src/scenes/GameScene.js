@@ -125,7 +125,8 @@ export default class GameScene extends Phaser.Scene {
           index % 2 === 0 ? 590 : 585
         ]);
     this.maids = spawns.map(([x, y], index) => {
-      const texture = index % 2 === 0 ? 'enemy-maid-1' : 'enemy-maid-2';
+      const character = this.level.enemyCharacters[index % this.level.enemyCharacters.length];
+      const texture = `enemy-${character}`;
       const maid = this.physics.add.sprite(x, y, texture, 0);
       maid.setDepth(11);
       maid.setOrigin(0.5, 1);
@@ -150,7 +151,7 @@ export default class GameScene extends Phaser.Scene {
     });
 
     const bossX = this.levelType === 'rooms' ? 1100 : this.worldWidth - 180;
-    this.boss = this.physics.add.sprite(bossX, 590, 'enemy-mrs-emma', 0);
+    this.boss = this.physics.add.sprite(bossX, 590, `enemy-${this.level.bossCharacter}`, 0);
     this.boss.setDepth(12).setOrigin(0.5, 1).setScale(0.75);
     this.boss.setCollideWorldBounds(true);
     this.boss.health = 180;

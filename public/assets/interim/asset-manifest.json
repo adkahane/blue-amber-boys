@@ -42,6 +42,69 @@
       "role": "level-1-enemy",
       "file": "characters/maid-2-4-pose-atlas.png",
       "poses": 4
+    },
+    {
+      "id": "street-skater",
+      "role": "level-2-enemy",
+      "source": "characters/street-characters.jpeg",
+      "file": "characters/street-skater-4-pose-atlas.png",
+      "poses": 4
+    },
+    {
+      "id": "street-cyclist",
+      "role": "level-2-enemy",
+      "source": "characters/street-characters.jpeg",
+      "file": "characters/street-cyclist-4-pose-atlas.png",
+      "poses": 4
+    },
+    {
+      "id": "street-lifeguard",
+      "role": "level-2-boss",
+      "source": "characters/street-characters.jpeg",
+      "file": "characters/street-lifeguard-4-pose-atlas.png",
+      "poses": 4
+    },
+    {
+      "id": "boardwalk-surfer",
+      "role": "level-3-enemy",
+      "source": "characters/boardwalk-characters.jpeg",
+      "file": "characters/boardwalk-surfer-4-pose-atlas.png",
+      "poses": 4
+    },
+    {
+      "id": "boardwalk-beachgoer",
+      "role": "level-3-enemy",
+      "source": "characters/boardwalk-characters.jpeg",
+      "file": "characters/boardwalk-beachgoer-4-pose-atlas.png",
+      "poses": 4
+    },
+    {
+      "id": "boardwalk-lifeguard",
+      "role": "level-3-boss",
+      "source": "characters/boardwalk-characters.jpeg",
+      "file": "characters/boardwalk-lifeguard-4-pose-atlas.png",
+      "poses": 4
+    },
+    {
+      "id": "arcade-employee",
+      "role": "level-4-enemy",
+      "source": "characters/arcade-characters.jpeg",
+      "file": "characters/arcade-employee-4-pose-atlas.png",
+      "poses": 4
+    },
+    {
+      "id": "arcade-teen",
+      "role": "level-4-enemy",
+      "source": "characters/arcade-characters.jpeg",
+      "file": "characters/arcade-teen-4-pose-atlas.png",
+      "poses": 4
+    },
+    {
+      "id": "arcade-bouncer",
+      "role": "level-4-boss",
+      "source": "characters/arcade-characters.jpeg",
+      "file": "characters/arcade-bouncer-4-pose-atlas.png",
+      "poses": 4
     }
   ],
   "backgrounds": [

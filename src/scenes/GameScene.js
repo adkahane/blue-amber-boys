@@ -365,26 +365,31 @@ export default class GameScene extends Phaser.Scene {
       }
       maid.clearTint();
 
-      if (distance < 170 && Math.abs(dy) < 90) {
-        maid.state = 'attack';
+      if (distance < 82 && Math.abs(dy) < 75) {
         maid.setVelocityX(0);
-        if (time > maid.attackCooldown) {
-          maid.attackCooldown = time + 1100;
-          maid.setFrame(maid.direction < 0 ? 6 : 2);
+        if (maid.state !== 'attacking' && maid.state !== 'hurt' && time > maid.attackCooldown) {
+          maid.attackCooldown = time + 1800;
           maid.state = 'attacking';
-          this.time.delayedCall(220, () => {
-            if (!maid.defeated && this.characterCanBeHitBy(maid, 170)) {
+          maid.setFrame(maid.direction < 0 ? 6 : 2);
+          this.time.delayedCall(260, () => {
+            if (!maid.defeated && maid.active && this.characterCanBeHitBy(maid, 48)) {
               this.damagePlayer(maid);
             }
           });
-          this.time.delayedCall(520, () => {
-            if (!maid.defeated && maid.state === 'attacking') maid.state = 'attack';
+          this.time.delayedCall(900, () => {
+            if (!maid.defeated && maid.active && maid.state === 'attacking') {
+              maid.state = 'idle';
+              maid.setFrame(maid.direction < 0 ? 4 : 0);
+            }
           });
+        } else if (maid.state !== 'attacking') {
+          maid.setFrame(maid.direction < 0 ? 4 : 0);
         }
-        if (maid.state !== 'attacking') maid.setFrame(maid.direction < 0 ? 4 : 0);
       } else if (distance < 520 && Math.abs(dy) < 170) {
         maid.state = 'move';
-        maid.setVelocityX(maid.direction * 78);
+        const stopDistance = 72;
+        if (distance > stopDistance) maid.setVelocityX(maid.direction * 78);
+        else maid.setVelocityX(0);
         maid.setFrame(maid.direction < 0 ? 5 : 1);
       } else {
         maid.state = 'idle';
@@ -408,22 +413,25 @@ export default class GameScene extends Phaser.Scene {
     if (this.boss && this.boss.visible && !this.boss.defeated) {
       const dx = this.player.x - this.boss.x;
       this.boss.direction = dx < 0 ? -1 : 1;
-      if (Math.abs(dx) > 260) {
+      if (Math.abs(dx) > 105) {
         this.boss.setVelocityX(dx < 0 ? -50 : 50);
         this.boss.setFrame(this.boss.direction < 0 ? 5 : 1);
       } else {
         this.boss.setVelocityX(0);
         if (this.time.now > (this.boss.attackCooldown || 0) && this.boss.state !== 'attacking') {
-          this.boss.attackCooldown = this.time.now + 1400;
+          this.boss.attackCooldown = this.time.now + 1800;
           this.boss.state = 'attacking';
           this.boss.setFrame(this.boss.direction < 0 ? 6 : 2);
-          this.time.delayedCall(260, () => {
-            if (this.boss.visible && this.characterCanBeHitBy(this.boss, 260)) {
+          this.time.delayedCall(300, () => {
+            if (this.boss.visible && this.characterCanBeHitBy(this.boss, 72)) {
               this.damagePlayer(this.boss);
             }
           });
-          this.time.delayedCall(600, () => {
-            if (this.boss.visible) this.boss.state = 'idle';
+          this.time.delayedCall(900, () => {
+            if (this.boss.visible) {
+              this.boss.state = 'idle';
+              this.boss.setFrame(this.boss.direction < 0 ? 4 : 0);
+            }
           });
         }
       }
@@ -432,14 +440,15 @@ export default class GameScene extends Phaser.Scene {
   }
 
   characterCanBeHitBy(attacker, reach) {
-    const yDistance = Math.abs(attacker.y - this.brotherSprite.y);
+    const yDistance = Math.abs(attacker.y - this.player.y);
     const facingRight = (attacker.direction ?? (this.player.x >= attacker.x ? 1 : -1)) >= 0;
+    const origin = facingRight ? attacker.x + 8 : attacker.x - 8;
     const attackBox = facingRight
-      ? { left: attacker.x, right: attacker.x + reach }
-      : { left: attacker.x - reach, right: attacker.x };
-    const playerLeft = this.player.x - 45;
-    const playerRight = this.player.x + 45;
-    return yDistance < 180 &&
+      ? { left: origin, right: origin + reach }
+      : { left: origin - reach, right: origin };
+    const playerLeft = this.player.x - 26;
+    const playerRight = this.player.x + 26;
+    return yDistance < 110 &&
       attackBox.right >= playerLeft &&
       attackBox.left <= playerRight;
   }

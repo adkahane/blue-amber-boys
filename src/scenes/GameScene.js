@@ -10,8 +10,8 @@ const FLOOR_MIN_Y = 530;
 const FLOOR_MAX_Y = 650;
 const SEGMENT_WIDTH = 1344;
 const ENEMIES_PER_WAVE = 5;
-const ARENA_WAVE_COUNT = 3;
-const SCROLL_WAVE_COUNT = 2;
+const ENEMY_WAVE_COUNT = 5;
+const WAVE_DELAY_MS = 3000;
 const ENEMY_HIT_DAMAGE = 20;
 
 export default class GameScene extends Phaser.Scene {
@@ -30,6 +30,9 @@ export default class GameScene extends Phaser.Scene {
         : SEGMENT_WIDTH * 2;
     this.roomIndex = 0;
     this.enemyWave = 0;
+    this.wavePhase = 'active';
+    this.waveTransitionAt = 0;
+    this.levelComplete = false;
     this.waveActive = true;
     this.character = getCharacter(data.characterId);
     this.floorY = 610;
@@ -120,25 +123,19 @@ export default class GameScene extends Phaser.Scene {
 
   createMaidEnemies() {
     const spawns = this.levelType === 'rooms'
-      ? Array.from({ length: this.level.rooms * ENEMIES_PER_WAVE }, (_, index) => [
-          720 + (index % ENEMIES_PER_WAVE) * 90,
-          index % 2 === 0 ? 590 : 585
-        ])
-      : Array.from({
-          length: ENEMIES_PER_WAVE * (this.levelType === 'arena' ? ARENA_WAVE_COUNT : SCROLL_WAVE_COUNT)
-        }, (_, index) => [
-          500 + index * (this.worldWidth - 900) / (
-            ENEMIES_PER_WAVE * (this.levelType === 'arena' ? ARENA_WAVE_COUNT : SCROLL_WAVE_COUNT) - 1
-          ),
-          index % 2 === 0 ? 590 : 585
-        ]);
+      ? Array.from({ length: this.level.rooms }, () =>
+          this.getRandomSpawnPositions(ENEMIES_PER_WAVE, 110, VIEW_WIDTH - 110)
+        ).flat()
+      : Array.from({ length: ENEMIES_PER_WAVE * ENEMY_WAVE_COUNT }, () => [0, 610]);
     this.maids = spawns.map(([x, y], index) => {
       const character = this.level.enemyCharacters[index % this.level.enemyCharacters.length];
       const maid = this.createEnemy(character, x, y, index);
       maid.room = this.levelType === 'rooms' ? Math.floor(index / ENEMIES_PER_WAVE) : 0;
       maid.wave = this.levelType === 'rooms' ? 0 : Math.floor(index / ENEMIES_PER_WAVE);
+      if (this.levelType !== 'rooms') maid.setVisible(false);
       return maid;
     });
+    if (this.levelType !== 'rooms') this.spawnEnemyWave(0);
 
     this.bossBattleEnemies = [];
     this.bossBattleStarted = false;
@@ -146,12 +143,9 @@ export default class GameScene extends Phaser.Scene {
     if (this.level.bossBattleEnemies) {
       const bossX = this.worldWidth - 180;
       this.bossBattleEnemies = Array.from({ length: this.level.bossBattleEnemies.count }, (_, index) => {
-        const x = bossX - (this.level.bossBattleEnemies.count - index - 1) * 65;
-        const y = index % 2 === 0 ? 590 : 585;
-        const enemy = this.createEnemy(this.level.bossBattleEnemies.character, x, y, index);
+        const enemy = this.createEnemy(this.level.bossBattleEnemies.character, bossX, 610, index);
         enemy.room = 0;
-        enemy.wave = SCROLL_WAVE_COUNT - 1;
-        enemy.bossBattleEnemy = true;
+        enemy.wave = ENEMY_WAVE_COUNT - 1;
         enemy.setVisible(false);
         return enemy;
       });
@@ -171,6 +165,38 @@ export default class GameScene extends Phaser.Scene {
     }
   }
 
+  getRandomSpawnPositions(count, left, right) {
+    const sectionWidth = (right - left) / count;
+    return Array.from({ length: count }, (_, index) => [
+      Phaser.Math.Between(
+        Math.ceil(left + sectionWidth * index),
+        Math.floor(left + sectionWidth * (index + 1))
+      ),
+      Phaser.Math.Between(FLOOR_MIN_Y + 10, FLOOR_MAX_Y - 10)
+    ]);
+  }
+
+  spawnEnemyWave(wave) {
+    this.spawnEnemiesInCurrentView(this.maids.filter((enemy) => enemy.wave === wave));
+  }
+
+  spawnEnemiesInCurrentView(enemies) {
+    const cameraLeft = this.cameras.main.scrollX;
+    const positions = this.getRandomSpawnPositions(
+      enemies.length,
+      Math.max(100, cameraLeft + 100),
+      Math.min(this.worldWidth - 100, cameraLeft + VIEW_WIDTH - 100)
+    );
+    enemies.forEach((enemy, index) => {
+      const [x, y] = positions[index];
+      enemy.setPosition(x, y);
+      enemy.body.reset(x, y);
+      enemy.healthBar.setPosition(x, y - 105);
+      enemy.healthBarBackground.setPosition(x, y - 105);
+      enemy.setVisible(true);
+    });
+  }
+
   createEnemy(character, x, y, index) {
     const enemy = this.physics.add.sprite(x, y, `enemy-${character}`, 0);
     enemy.setDepth(11).setOrigin(0.5, 1).setScale(0.58);
@@ -186,6 +212,8 @@ export default class GameScene extends Phaser.Scene {
     enemy.room = 0;
     enemy.wave = 0;
     enemy.direction = index % 2 === 0 ? -1 : 1;
+    enemy.flankOffsetX = [-72, -36, 0, 36, 72][index % ENEMIES_PER_WAVE];
+    enemy.laneOffsetY = [-48, -24, 0, 24, 48][index % ENEMIES_PER_WAVE];
     enemy.healthBar = this.add.rectangle(x, y - 105, 48, 5, 0x55d44a).setDepth(20);
     enemy.healthBarBackground = this.add.rectangle(x, y - 105, 48, 5, 0x333333).setDepth(19);
     enemy.healthBar.setVisible(false);
@@ -286,7 +314,7 @@ export default class GameScene extends Phaser.Scene {
   }
 
   update(time, delta) {
-    if (this.respawning) return;
+    if (this.respawning || this.levelComplete) return;
     const dt = Math.min(delta / 1000, 0.032);
     const left = this.cursors.left.isDown || this.keys.left.isDown;
     const right = this.cursors.right.isDown || this.keys.right.isDown;
@@ -355,7 +383,16 @@ export default class GameScene extends Phaser.Scene {
         this.roomText.setText(`ROOM ${this.roomIndex + 1} OF ${this.level.rooms}`);
       }
     } else {
-      this.roomClearText.setText(this.levelType === 'arena' ? 'ARCADE WAVES' : 'SCROLLING LEVEL');
+      if (this.bossBattleStarted) {
+        this.roomClearText.setText('BOSS BATTLE — STREET LIFEGUARDS');
+      } else if (this.wavePhase === 'intermission') {
+        const seconds = Math.ceil((this.waveTransitionAt - time) / 1000);
+        this.roomClearText.setText(`WAVE ${this.enemyWave + 1} CLEAR — NEXT IN ${seconds}`);
+      } else if (this.wavePhase === 'complete') {
+        this.roomClearText.setText('BOSS FIGHT');
+      } else {
+        this.roomClearText.setText(`WAVE ${this.enemyWave + 1} OF ${ENEMY_WAVE_COUNT}`);
+      }
       this.roomText.setText(this.levelType === 'arena' ? 'ARCADE ARENA' : 'SCROLLING SCREEN');
     }
 
@@ -366,31 +403,37 @@ export default class GameScene extends Phaser.Scene {
 
   updateMaids(time) {
     if (this.levelType !== 'rooms') {
-      const waveCount = this.levelType === 'arena' ? ARENA_WAVE_COUNT : SCROLL_WAVE_COUNT;
       const waveDefeated = this.maids
         .filter((maid) => maid.wave === this.enemyWave)
         .every((maid) => maid.defeated);
-      if (waveDefeated && this.enemyWave < waveCount - 1) {
-        this.enemyWave += 1;
-        this.roomClearText.setText(`WAVE ${this.enemyWave + 1}`);
+      if (this.wavePhase === 'active' && waveDefeated) {
+        this.wavePhase = 'intermission';
+        this.waveTransitionAt = time + WAVE_DELAY_MS;
+      }
+      if (this.wavePhase === 'intermission' && time >= this.waveTransitionAt) {
+        if (this.enemyWave < ENEMY_WAVE_COUNT - 1) {
+          this.enemyWave += 1;
+          this.spawnEnemyWave(this.enemyWave);
+          this.wavePhase = 'active';
+        } else {
+          this.wavePhase = 'complete';
+        }
       }
     }
 
     this.maids.forEach((maid) => {
       const active = this.levelType === 'rooms'
         ? maid.room === this.roomIndex
-        : maid.wave === this.enemyWave;
+        : maid.wave === this.enemyWave && this.wavePhase === 'active';
       this.updateEnemy(maid, time, active);
     });
 
-    const remaining = this.maids.filter((maid) => !maid.defeated);
     const finalWave = this.levelType === 'rooms'
       ? this.roomIndex === this.level.rooms - 1 && this.maids.filter((maid) => maid.room === this.roomIndex).every((maid) => maid.defeated)
-      : this.enemyWave === (this.levelType === 'arena' ? ARENA_WAVE_COUNT - 1 : SCROLL_WAVE_COUNT - 1) && remaining.every((maid) => maid.defeated);
+      : this.wavePhase === 'complete' && this.enemyWave === ENEMY_WAVE_COUNT - 1;
     if (finalWave && this.level.bossBattleEnemies && !this.bossBattleStarted) {
       this.bossBattleStarted = true;
-      this.bossBattleEnemies.forEach((enemy) => enemy.setVisible(true));
-      this.roomClearText.setText('BOSS BATTLE — STREET LIFEGUARDS');
+      this.spawnEnemiesInCurrentView(this.bossBattleEnemies);
     } else if (finalWave && this.boss) {
       this.boss.setVisible(true);
       this.bossHealthBar.setVisible(true);
@@ -423,7 +466,7 @@ export default class GameScene extends Phaser.Scene {
           this.boss.state = 'attacking';
           this.boss.setFrame(this.boss.direction < 0 ? 6 : 2);
           this.time.delayedCall(300, () => {
-            if (this.boss.visible && this.characterCanBeHitBy(this.boss, 72)) {
+            if (this.boss.visible && !this.boss.defeated && this.characterCanBeHitBy(this.boss, 72)) {
               this.damagePlayer(this.boss);
             }
           });
@@ -449,9 +492,17 @@ export default class GameScene extends Phaser.Scene {
     const dx = this.player.x - enemy.x;
     const dy = this.floorY - enemy.y;
     const distance = Math.abs(dx);
+    const targetY = Phaser.Math.Clamp(
+      this.floorY + enemy.laneOffsetY,
+      FLOOR_MIN_Y,
+      FLOOR_MAX_Y
+    );
+    const laneDelta = targetY - enemy.y;
     enemy.direction = dx < 0 ? -1 : 1;
+    enemy.setVelocityY(Math.abs(laneDelta) > 6 ? Math.sign(laneDelta) * 55 : 0);
 
     if (enemy.state === 'hurt' && time < enemy.hurtUntil) {
+      enemy.setVelocityY(0);
       enemy.setTint(0xff7777);
       enemy.setFrame(enemy.direction < 0 ? 7 : 3);
       return;
@@ -459,7 +510,7 @@ export default class GameScene extends Phaser.Scene {
     if (enemy.state === 'hurt') enemy.state = 'idle';
     enemy.clearTint();
 
-    if (distance < 82 && Math.abs(dy) < 75) {
+    if (distance < 82 && Math.abs(dy) < 95) {
       enemy.setVelocityX(0);
       if (enemy.state !== 'attacking' && enemy.state !== 'hurt' && time > enemy.attackCooldown) {
         enemy.attackCooldown = time + 1800;
@@ -479,11 +530,11 @@ export default class GameScene extends Phaser.Scene {
       } else if (enemy.state !== 'attacking') {
         enemy.setFrame(enemy.direction < 0 ? 4 : 0);
       }
-    } else if (distance < 520 && Math.abs(dy) < 170) {
+    } else if (distance < 520 && Math.abs(dy) < 230) {
       enemy.state = 'move';
-      const stopDistance = 72;
-      if (distance > stopDistance) enemy.setVelocityX(enemy.direction * 78);
-      else enemy.setVelocityX(0);
+      const flankX = this.player.x + enemy.flankOffsetX;
+      const flankDelta = flankX - enemy.x;
+      enemy.setVelocityX(Math.abs(flankDelta) > 15 ? Math.sign(flankDelta) * 78 : 0);
       enemy.setFrame(enemy.direction < 0 ? 5 : 1);
     } else {
       enemy.state = 'idle';
@@ -611,19 +662,54 @@ export default class GameScene extends Phaser.Scene {
     this.bossHealthBar.width = 80 * (this.boss.health / this.boss.maxHealth);
     if (this.boss.hitCount % 3 === 0 && Phaser.Math.Between(1, 3) === 1) {
       this.boss.state = 'hurt';
-      this.boss.hurtUntil = this.time.now + 220;
+      this.boss.hurtUntil = this.time.now + 1000;
       this.boss.setVelocityX(0);
       this.boss.setFrame(this.boss.direction < 0 ? 7 : 3);
     }
     if (this.boss.health <= 0) {
       this.boss.defeated = true;
-      this.boss.setVisible(false);
       this.bossHealthBar.setVisible(false);
-      this.completeLevel();
+      this.completeLevel(this.boss);
     }
   }
 
-  completeLevel() {
+  completeLevel(boss = null) {
+    if (this.levelComplete) return;
+    this.levelComplete = true;
+
+    if (boss) {
+      boss.state = 'defeated';
+      boss.setVelocity(0, 0);
+      boss.body.enable = false;
+      this.tweens.add({
+        targets: boss,
+        angle: 90,
+        y: boss.y + 20,
+        duration: 700,
+        ease: 'Quad.Out'
+      });
+    }
+
+    this.levelCompleteText = this.add.text(640, 330, 'LEVEL COMPLETE!', {
+      fontFamily: 'Arial Black',
+      fontSize: '58px',
+      color: '#ffdc52',
+      stroke: '#603700',
+      strokeThickness: 10,
+      shadow: { offsetX: 0, offsetY: 6, color: '#1a1020', blur: 10, fill: true }
+    }).setOrigin(0.5).setScale(0.65).setAlpha(0).setScrollFactor(0).setDepth(100);
+    this.tweens.add({
+      targets: this.levelCompleteText,
+      alpha: 1,
+      scale: 1,
+      duration: 650,
+      ease: 'Back.Out'
+    });
+
+    this.time.delayedCall(5000, () => this.advanceToNextLevel());
+  }
+
+  advanceToNextLevel() {
     const keys = ['blueAmberHotel', 'madisonAvenue', 'boardwalk', 'arcade'];
     const index = keys.indexOf(this.levelKey);
     if (index === keys.length - 1) {
@@ -698,7 +784,7 @@ export default class GameScene extends Phaser.Scene {
     if (this.attackCooldown) return;
     this.attackCooldown = true;
     this.attacking = true;
-    this.maids.forEach((maid) => { maid.hitThisAttack = false; });
+    [...this.maids, ...this.bossBattleEnemies].forEach((maid) => { maid.hitThisAttack = false; });
     this.time.delayedCall(180, () => { this.attacking = false; });
     this.time.delayedCall(300, () => { this.attackCooldown = false; });
   }

@@ -13,6 +13,14 @@ const ENEMIES_PER_WAVE = 5;
 const ENEMY_WAVE_COUNT = 5;
 const WAVE_DELAY_MS = 3000;
 const ENEMY_HIT_DAMAGE = 20;
+const PLAYER_ATTACK_REACH = 82;
+const PLAYER_MOVE_SPEED = 210;
+const ENEMY_CHASE_SPEED = 175;
+const ENEMY_ESCAPE_SPEED = 195;
+const PLAYER_FIST_RADIUS = 12;
+const PLAYER_FIST_HEIGHT_RATIO = 0.72;
+const ENEMY_SPRITE_WIDTH_RATIO = 0.34;
+const ENEMY_SPRITE_HEIGHT_RATIO = 0.96;
 
 export default class GameScene extends Phaser.Scene {
   constructor() {
@@ -320,6 +328,7 @@ export default class GameScene extends Phaser.Scene {
     const right = this.cursors.right.isDown || this.keys.right.isDown;
     const up = this.cursors.up.isDown || this.keys.up.isDown;
     const down = this.cursors.down.isDown || this.keys.down.isDown;
+    this.playerMoveDirection = left === right ? 0 : (left ? -1 : 1);
 
     if (left) this.facing = 'left';
     if (right) this.facing = 'right';
@@ -350,8 +359,8 @@ export default class GameScene extends Phaser.Scene {
     }
 
     let nextX = this.player.x;
-    if (left) nextX -= 210 * dt;
-    if (right) nextX += 210 * dt;
+    if (left) nextX -= PLAYER_MOVE_SPEED * dt;
+    if (right) nextX += PLAYER_MOVE_SPEED * dt;
     nextX = Phaser.Math.Clamp(nextX, 30, this.worldWidth - 30);
 
     this.player.x = nextX;
@@ -510,7 +519,7 @@ export default class GameScene extends Phaser.Scene {
     if (enemy.state === 'hurt') enemy.state = 'idle';
     enemy.clearTint();
 
-    if (distance < 82 && Math.abs(dy) < 95) {
+    if (this.characterCanBeHitBy(enemy, 48)) {
       enemy.setVelocityX(0);
       if (enemy.state !== 'attacking' && enemy.state !== 'hurt' && time > enemy.attackCooldown) {
         enemy.attackCooldown = time + 1800;
@@ -534,7 +543,10 @@ export default class GameScene extends Phaser.Scene {
       enemy.state = 'move';
       const flankX = this.player.x + enemy.flankOffsetX;
       const flankDelta = flankX - enemy.x;
-      enemy.setVelocityX(Math.abs(flankDelta) > 15 ? Math.sign(flankDelta) * 78 : 0);
+      const playerEscaping = this.playerMoveDirection !== 0 &&
+        Math.sign(dx) === this.playerMoveDirection;
+      const chaseSpeed = playerEscaping ? ENEMY_ESCAPE_SPEED : ENEMY_CHASE_SPEED;
+      enemy.setVelocityX(Math.abs(flankDelta) > 15 ? Math.sign(flankDelta) * chaseSpeed : 0);
       enemy.setFrame(enemy.direction < 0 ? 5 : 1);
     } else {
       enemy.state = 'idle';
@@ -548,7 +560,8 @@ export default class GameScene extends Phaser.Scene {
   }
 
   characterCanBeHitBy(attacker, reach) {
-    const yDistance = Math.abs(attacker.y - this.player.y);
+    const playerFeetY = this.floorY - this.jumpOffset;
+    const yDistance = Math.abs(attacker.y - playerFeetY);
     const facingRight = (attacker.direction ?? (this.player.x >= attacker.x ? 1 : -1)) >= 0;
     const origin = facingRight ? attacker.x + 8 : attacker.x - 8;
     const attackBox = facingRight
@@ -556,7 +569,7 @@ export default class GameScene extends Phaser.Scene {
       : { left: origin - reach, right: origin };
     const playerLeft = this.player.x - 26;
     const playerRight = this.player.x + 26;
-    return yDistance < 110 &&
+    return yDistance < 95 &&
       attackBox.right >= playerLeft &&
       attackBox.left <= playerRight;
   }
@@ -564,10 +577,7 @@ export default class GameScene extends Phaser.Scene {
   checkPlayerAttack() {
     if (!this.attacking) return;
     if (this.boss && this.boss.visible && !this.boss.defeated) {
-      const inFront = this.facing === 'right'
-        ? this.boss.x >= this.player.x - 20 && this.boss.x <= this.player.x + 130
-        : this.boss.x <= this.player.x + 20 && this.boss.x >= this.player.x - 130;
-      if (inFront && !this.boss.hitThisAttack) {
+      if (this.playerFistTouchesEnemySprite(this.boss) && !this.boss.hitThisAttack) {
         this.boss.hitThisAttack = true;
         this.damageBoss();
         this.time.delayedCall(360, () => { this.boss.hitThisAttack = false; });
@@ -577,10 +587,7 @@ export default class GameScene extends Phaser.Scene {
       if (maid.defeated || maid.hitThisAttack || !maid.visible) return;
       if (this.levelType === 'rooms' && maid.room !== this.roomIndex) return;
       if (this.levelType !== 'rooms' && maid.wave !== this.enemyWave) return;
-      const inFront = this.facing === 'right'
-        ? maid.x >= this.player.x - 20 && maid.x <= this.player.x + 105
-        : maid.x <= this.player.x + 20 && maid.x >= this.player.x - 105;
-      if (inFront && Math.abs(maid.y - this.floorY) < 120) {
+      if (this.playerFistTouchesEnemySprite(maid)) {
         maid.hitThisAttack = true;
         maid.health -= ENEMY_HIT_DAMAGE;
         maid.state = 'hurt';
@@ -591,6 +598,21 @@ export default class GameScene extends Phaser.Scene {
         this.time.delayedCall(360, () => { maid.hitThisAttack = false; });
       }
     });
+  }
+
+  playerFistTouchesEnemySprite(enemy) {
+    const direction = this.facing === 'right' ? 1 : -1;
+    const fistX = this.player.x + direction * (PLAYER_ATTACK_REACH - PLAYER_FIST_RADIUS);
+    const fistY = this.floorY - this.jumpOffset - this.brotherSprite.displayHeight * PLAYER_FIST_HEIGHT_RATIO;
+    const enemyHalfWidth = enemy.displayWidth * ENEMY_SPRITE_WIDTH_RATIO;
+    const enemyTop = enemy.y - enemy.displayHeight * ENEMY_SPRITE_HEIGHT_RATIO;
+    const enemyLeft = enemy.x - enemyHalfWidth;
+    const enemyRight = enemy.x + enemyHalfWidth;
+
+    return fistX + PLAYER_FIST_RADIUS >= enemyLeft &&
+      fistX - PLAYER_FIST_RADIUS <= enemyRight &&
+      fistY + PLAYER_FIST_RADIUS >= enemyTop &&
+      fistY - PLAYER_FIST_RADIUS <= enemy.y;
   }
 
   damagePlayer(maid) {

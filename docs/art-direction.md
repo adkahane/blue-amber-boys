@@ -27,7 +27,7 @@ Character artwork must preserve the established descriptions in the project brie
 - Natan: shorter than Adam, slightly chubby, brown bowl cut, neon green tracksuit, Philadelphia Flyers hat
 - Raphael: shortest, short brown wavy hair, striped child T-shirt and shorts, distinctive brown orthopedic shoes
 
-Final designs require owner approval before final character sprite sheets are created. Milestone 2 placeholder art may establish relative proportions and silhouettes, but must remain visibly temporary and must not be treated as approved final designs.
+The current character sheets are the selected designs for the game. New character artwork and major revisions should preserve the descriptions above and be reviewed by the owner.
 
 ## Animation and combat readability
 
@@ -68,15 +68,15 @@ The major areas should share a consistent rendering language while maintaining d
 - Preserve perspective and character-to-environment scale across assets
 - Render at 1280×720 or the project’s established logical scale; exact in-game sprite resolutions should be recorded before final asset production
 
-## Temporary and final artwork
+## Game artwork
 
-Temporary graphics are acceptable for prototyping. They must be clearly identifiable by roughness or their role in the code and must not become final merely through repeated use.
+The current character and environment assets are the assets intended for the final game. Add new animation sprites and environment details alongside them as production continues.
 
-The owner-provided [Pixel Art Fighting Game Sprite Sheet-1.png](asset_references/Pixel%20Art%20Fighting%20Game%20Sprite%20Sheet-1.png) and [Retro Beat-’Em-Up Game Asset Sheet-2.png](asset_references/Retro%20Beat-%E2%80%99Em-Up%20Game%20Asset%20Sheet-2.png) are current character and environment design references. They establish intended personalities, proportions, clothing, and presentation for this project. They are not production-ready transparent sprite sheets or permission to trace/copy unrelated copyrighted material. Final individual sprite sheets and environment atlases must still be separated, normalized, and approved before final asset production.
+The owner-provided [Pixel Art Fighting Game Sprite Sheet-1.png](asset_references/Pixel%20Art%20Fighting%20Game%20Sprite%20Sheet-1.png) and [Retro Beat-’Em-Up Game Asset Sheet-2.png](asset_references/Retro%20Beat-%E2%80%99Em-Up%20Game%20Asset%20Sheet-2.png) are the source art for the current character and environment assets. They establish intended personalities, proportions, clothing, and presentation for this project. Future assets must remain original to Cape May Brothers and must not trace or copy unrelated copyrighted material.
 
-Source-derived interim outputs are kept in [public/assets/interim/](/Users/akahane/myProjects/blue-amber-boys/public/assets/interim). They consist of five four-pose brother sheets and four cropped level-panel prototypes. These outputs are for layout and integration prototyping only; they are not complete production animation sheets or seamless level backgrounds.
+Game character assets are kept in [public/assets/characters/](/Users/akahane/myProjects/blue-amber-boys/public/assets/characters), and level art is in [public/assets/backgrounds/](/Users/akahane/myProjects/blue-amber-boys/public/assets/backgrounds). Current character sheets provide four poses per character; they can be expanded with additional animation sprites. Level panel images include their title banners and are not seamless scrolling backgrounds.
 
-The interim Phaser atlases include mirrored left-facing copies of the four supplied poses for left walk/attack/jump use. Mirroring is an interim implementation aid, not a substitute for authored left-facing or movement animation frames.
+The Phaser atlases include mirrored left-facing copies of the four supplied poses.
 
 Final artwork constraints:
 
@@ -89,7 +89,7 @@ Final artwork constraints:
 
 ## Required approval gates
 
-Before final character sprites or environment asset sheets are produced:
+For future character designs or major artwork revisions:
 
 1. Establish a small approved palette and representative character/environment samples
 2. Confirm proportions and recognizable features against the written descriptions

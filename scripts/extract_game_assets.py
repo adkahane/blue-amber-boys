@@ -6,7 +6,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 REFERENCE_DIR = ROOT / "docs" / "asset_references"
-OUTPUT_DIR = ROOT / "public" / "assets" / "interim"
+OUTPUT_DIR = ROOT / "public" / "assets"
 
 SPRITE_SOURCE = REFERENCE_DIR / "Pixel Art Fighting Game Sprite Sheet-1.png"
 BACKGROUND_SOURCE = REFERENCE_DIR / "Retro Beat-’Em-Up Game Asset Sheet-2.png"
@@ -30,10 +30,13 @@ LEVEL_ENEMY_SHEETS = (
 POSE_COLUMN_EDGES = (0, 336, 672, 1040, 1344)
 
 
+def character_output_dir(character: str) -> Path:
+    group = "brothers" if character in CHARACTERS else "npc"
+    return OUTPUT_DIR / "characters" / group / character
+
+
 def extract_character_sheets() -> None:
     source = Image.open(SPRITE_SOURCE).convert("RGBA")
-    character_dir = OUTPUT_DIR / "characters"
-    character_dir.mkdir(parents=True, exist_ok=True)
 
     columns = 4
     rows = 5
@@ -41,6 +44,8 @@ def extract_character_sheets() -> None:
     row_edges = [round(source.height * i / rows) for i in range(rows + 1)]
 
     for row, character in enumerate(CHARACTERS):
+        character_dir = character_output_dir(character)
+        character_dir.mkdir(parents=True, exist_ok=True)
         normalized_frames = []
         for column in range(columns):
             frame = source.crop(
@@ -118,20 +123,16 @@ def remove_near_white_background(image: Image.Image) -> Image.Image:
 
 
 def extract_maid_sheets() -> None:
-    source_path = OUTPUT_DIR / "characters" / "level-1-maids.jpeg"
+    source_path = OUTPUT_DIR / "characters" / "sources" / "level-1-maids.jpeg"
     if not source_path.exists():
         source_path = REFERENCE_DIR / "level-1-maids.jpeg"
     if not source_path.exists():
         raise FileNotFoundError("level-1-maids.jpeg reference was not found")
 
     source = Image.open(source_path).convert("RGB")
-    character_dir = OUTPUT_DIR / "characters"
-    character_dir.mkdir(parents=True, exist_ok=True)
-
     column_edges = [0, round(source.width / 4), round(source.width * 2 / 4), 1040, source.width]
     extract_pose_rows(
         source,
-        character_dir,
         MAID_CHARACTERS,
         column_edges,
         [round(source.height * i / 3) for i in range(4)],
@@ -140,12 +141,13 @@ def extract_maid_sheets() -> None:
 
 def extract_pose_rows(
     source: Image.Image,
-    character_dir: Path,
     characters: tuple[str, ...],
     column_edges: Sequence[int],
     row_edges: Sequence[int],
 ) -> None:
     for row, character in enumerate(characters):
+        character_dir = character_output_dir(character)
+        character_dir.mkdir(parents=True, exist_ok=True)
         normalized_frames = []
         for column in range(4):
             frame = source.crop((
@@ -177,14 +179,14 @@ def extract_pose_rows(
 
 
 def extract_level_enemy_sheets() -> None:
-    character_dir = OUTPUT_DIR / "characters"
+    source_dir = OUTPUT_DIR / "characters" / "sources"
     for filename, characters in LEVEL_ENEMY_SHEETS:
-        source_path = character_dir / filename
+        source_path = source_dir / filename
         if not source_path.exists():
-            raise FileNotFoundError(f"{filename} reference was not found in {character_dir}")
+            raise FileNotFoundError(f"{filename} reference was not found in {source_dir}")
         source = Image.open(source_path).convert("RGB")
         row_edges = [round(source.height * i / 3) for i in range(4)]
-        extract_pose_rows(source, character_dir, characters, POSE_COLUMN_EDGES, row_edges)
+        extract_pose_rows(source, characters, POSE_COLUMN_EDGES, row_edges)
 
 
 def extract_backgrounds() -> None:

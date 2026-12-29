@@ -41,19 +41,20 @@ Status: complete as a prototype.
 - Obstacles can be avoided by changing depth/lane or by jumping
 - Camera follow
 - Fixed scroll-factor HUD
-- Interim supplied brother sprites and motel-room-double background
+- Supplied brother sprites and motel-room-double background
 
-## Interim art integration
+## Game art assets
 
-The owner-supplied character and level sheets are source references and temporary integration assets:
+The owner-supplied character and level sheets are part of the game's asset set:
 
-- `public/assets/interim/characters/*-4-pose-atlas.png`
-- `public/assets/interim/backgrounds/motel_room_double.jpeg`
-- `public/assets/interim/asset-manifest.json`
+- `public/assets/characters/brothers/<character>/*-4-pose-atlas.png`
+- `public/assets/characters/npc/<character>/*-4-pose-atlas.png`
+- `public/assets/backgrounds/motel_room_double.jpeg`
+- `public/assets/asset-manifest.json`
 
-The 320×320 atlases contain four supplied poses, not complete production animation sequences. Pose/state mappings are provisional and should be reviewed before final animation production.
+The 320×320 atlases contain four poses per character. Additional animation sprites can be added as needed.
 
-The motel-room-double image is an interim room reference/prototype, not a final seamless environment. It is repeated as Level 1 room sections for progression testing.
+The motel-room-double image is repeated as Level 1 room sections. The image is not a seamless scrolling environment.
 
 ## Not yet implemented
 
@@ -75,4 +76,4 @@ npm run build
 npm run dev
 ```
 
-Smoke-test Boot → Title → Character Selection → gameplay and review the interim assets at desktop resolution.
+Smoke-test Boot → Title → Character Selection → gameplay and review the game assets at desktop resolution.

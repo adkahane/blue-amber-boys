@@ -9,7 +9,7 @@ export default class BootScene extends Phaser.Scene {
     ['ari', 'ben', 'adam', 'natan', 'raffi'].forEach((character) => {
       this.load.spritesheet(
         `brother-${character}`,
-        `/assets/interim/characters/${character}-4-pose-atlas.png`,
+        `/assets/characters/brothers/${character}/${character}-4-pose-atlas.png`,
         { frameWidth: 380, frameHeight: 380 }
       );
     });
@@ -21,14 +21,14 @@ export default class BootScene extends Phaser.Scene {
     ].forEach((character) => {
       this.load.spritesheet(
         `enemy-${character}`,
-        `/assets/interim/characters/${character}-4-pose-atlas.png`,
+        `/assets/characters/npc/${character}/${character}-4-pose-atlas.png`,
         { frameWidth: 380, frameHeight: 380 }
       );
     });
-    this.load.image('motel-room-double', '/assets/interim/backgrounds/motel_room_double.jpeg');
-    this.load.image('street-walk', '/assets/interim/backgrounds/street_walk.jpeg');
-    this.load.image('boardwalk', '/assets/interim/backgrounds/boardwalk_2.jpeg');
-    this.load.image('arcade-inside', '/assets/interim/backgrounds/arcade_inside.jpeg');
+    this.load.image('motel-room-double', '/assets/backgrounds/motel_room_double.jpeg');
+    this.load.image('street-walk', '/assets/backgrounds/street_walk.jpeg');
+    this.load.image('boardwalk', '/assets/backgrounds/boardwalk_2.jpeg');
+    this.load.image('arcade-inside', '/assets/backgrounds/arcade_inside.jpeg');
   }
 
   create() {

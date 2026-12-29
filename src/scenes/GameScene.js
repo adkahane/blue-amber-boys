@@ -9,6 +9,10 @@ const WORLD_HEIGHT = 720;
 const FLOOR_MIN_Y = 530;
 const FLOOR_MAX_Y = 650;
 const SEGMENT_WIDTH = 1344;
+const ENEMIES_PER_WAVE = 5;
+const ARENA_WAVE_COUNT = 3;
+const SCROLL_WAVE_COUNT = 2;
+const ENEMY_HIT_DAMAGE = 20;
 
 export default class GameScene extends Phaser.Scene {
   constructor() {
@@ -116,49 +120,77 @@ export default class GameScene extends Phaser.Scene {
 
   createMaidEnemies() {
     const spawns = this.levelType === 'rooms'
-      ? Array.from({ length: this.level.rooms * 2 }, (_, index) => [
-          index % 2 === 0 ? 760 : 1040,
+      ? Array.from({ length: this.level.rooms * ENEMIES_PER_WAVE }, (_, index) => [
+          720 + (index % ENEMIES_PER_WAVE) * 90,
           index % 2 === 0 ? 590 : 585
         ])
-      : Array.from({ length: this.levelType === 'arena' ? 8 : 12 }, (_, index) => [
-          500 + index * (this.worldWidth - 900) / (this.levelType === 'arena' ? 7 : 11),
+      : Array.from({
+          length: ENEMIES_PER_WAVE * (this.levelType === 'arena' ? ARENA_WAVE_COUNT : SCROLL_WAVE_COUNT)
+        }, (_, index) => [
+          500 + index * (this.worldWidth - 900) / (
+            ENEMIES_PER_WAVE * (this.levelType === 'arena' ? ARENA_WAVE_COUNT : SCROLL_WAVE_COUNT) - 1
+          ),
           index % 2 === 0 ? 590 : 585
         ]);
     this.maids = spawns.map(([x, y], index) => {
       const character = this.level.enemyCharacters[index % this.level.enemyCharacters.length];
-      const texture = `enemy-${character}`;
-      const maid = this.physics.add.sprite(x, y, texture, 0);
-      maid.setDepth(11);
-      maid.setOrigin(0.5, 1);
-      maid.setScale(0.58);
-      maid.setCollideWorldBounds(true);
-      maid.body.setSize(34, 92);
-      maid.health = 60;
-      maid.maxHealth = 60;
-      maid.state = 'idle';
-      maid.attackCooldown = 0;
-      maid.hurtUntil = 0;
-      maid.defeated = false;
-      maid.spawnX = x;
-      maid.room = this.levelType === 'rooms' ? Math.floor(index / 2) : 0;
-      maid.wave = this.levelType === 'rooms' ? 0 : Math.floor(index / (spawns.length / (this.levelType === 'arena' ? 3 : 2)));
-      maid.direction = index % 2 === 0 ? -1 : 1;
-      maid.healthBar = this.add.rectangle(x, y - 105, 48, 5, 0x55d44a).setDepth(20);
-      maid.healthBarBackground = this.add.rectangle(x, y - 105, 48, 5, 0x333333).setDepth(19);
-      maid.healthBarBackground.setVisible(false);
-      maid.healthBar.setVisible(false);
+      const maid = this.createEnemy(character, x, y, index);
+      maid.room = this.levelType === 'rooms' ? Math.floor(index / ENEMIES_PER_WAVE) : 0;
+      maid.wave = this.levelType === 'rooms' ? 0 : Math.floor(index / ENEMIES_PER_WAVE);
       return maid;
     });
 
-    const bossX = this.levelType === 'rooms' ? 1100 : this.worldWidth - 180;
-    this.boss = this.physics.add.sprite(bossX, 590, `enemy-${this.level.bossCharacter}`, 0);
-    this.boss.setDepth(12).setOrigin(0.5, 1).setScale(0.75);
-    this.boss.setCollideWorldBounds(true);
-    this.boss.health = 180;
-    this.boss.maxHealth = 180;
-    this.boss.defeated = false;
-    this.boss.setVisible(false);
-    this.bossHealthBar = this.add.rectangle(bossX, 485, 80, 7, 0x55d44a).setDepth(20).setVisible(false);
+    this.bossBattleEnemies = [];
+    this.bossBattleStarted = false;
+    this.bossBattleCompleted = false;
+    if (this.level.bossBattleEnemies) {
+      const bossX = this.worldWidth - 180;
+      this.bossBattleEnemies = Array.from({ length: this.level.bossBattleEnemies.count }, (_, index) => {
+        const x = bossX - (this.level.bossBattleEnemies.count - index - 1) * 65;
+        const y = index % 2 === 0 ? 590 : 585;
+        const enemy = this.createEnemy(this.level.bossBattleEnemies.character, x, y, index);
+        enemy.room = 0;
+        enemy.wave = SCROLL_WAVE_COUNT - 1;
+        enemy.bossBattleEnemy = true;
+        enemy.setVisible(false);
+        return enemy;
+      });
+      this.boss = null;
+      this.bossHealthBar = null;
+    } else {
+      const bossX = this.levelType === 'rooms' ? 1100 : this.worldWidth - 180;
+      this.boss = this.physics.add.sprite(bossX, 590, `enemy-${this.level.bossCharacter}`, 0);
+      this.boss.setDepth(12).setOrigin(0.5, 1).setScale(0.75);
+      this.boss.setCollideWorldBounds(true);
+      this.boss.health = 900;
+      this.boss.maxHealth = 900;
+      this.boss.hitCount = 0;
+      this.boss.defeated = false;
+      this.boss.setVisible(false);
+      this.bossHealthBar = this.add.rectangle(bossX, 485, 80, 7, 0x55d44a).setDepth(20).setVisible(false);
+    }
+  }
+
+  createEnemy(character, x, y, index) {
+    const enemy = this.physics.add.sprite(x, y, `enemy-${character}`, 0);
+    enemy.setDepth(11).setOrigin(0.5, 1).setScale(0.58);
+    enemy.setCollideWorldBounds(true);
+    enemy.body.setSize(34, 92);
+    enemy.maxHealth = Phaser.Math.Between(3, 9) * ENEMY_HIT_DAMAGE;
+    enemy.health = enemy.maxHealth;
+    enemy.state = 'idle';
+    enemy.attackCooldown = 0;
+    enemy.hurtUntil = 0;
+    enemy.defeated = false;
+    enemy.spawnX = x;
+    enemy.room = 0;
+    enemy.wave = 0;
+    enemy.direction = index % 2 === 0 ? -1 : 1;
+    enemy.healthBar = this.add.rectangle(x, y - 105, 48, 5, 0x55d44a).setDepth(20);
+    enemy.healthBarBackground = this.add.rectangle(x, y - 105, 48, 5, 0x333333).setDepth(19);
+    enemy.healthBar.setVisible(false);
+    enemy.healthBarBackground.setVisible(false);
+    return enemy;
   }
 
   createHud() {
@@ -334,87 +366,54 @@ export default class GameScene extends Phaser.Scene {
 
   updateMaids(time) {
     if (this.levelType !== 'rooms') {
-      const waveSize = this.maids.length / (this.levelType === 'arena' ? 3 : 2);
+      const waveCount = this.levelType === 'arena' ? ARENA_WAVE_COUNT : SCROLL_WAVE_COUNT;
       const waveDefeated = this.maids
-        .filter((_, index) => Math.floor(index / waveSize) === this.enemyWave)
+        .filter((maid) => maid.wave === this.enemyWave)
         .every((maid) => maid.defeated);
-      if (waveDefeated && this.enemyWave < (this.levelType === 'arena' ? 3 : 2) - 1) {
+      if (waveDefeated && this.enemyWave < waveCount - 1) {
         this.enemyWave += 1;
         this.roomClearText.setText(`WAVE ${this.enemyWave + 1}`);
       }
     }
 
     this.maids.forEach((maid) => {
-      if (maid.defeated) return;
       const active = this.levelType === 'rooms'
         ? maid.room === this.roomIndex
         : maid.wave === this.enemyWave;
-      maid.setVisible(active);
-      maid.healthBar.setVisible(active && maid.health < maid.maxHealth);
-      maid.healthBarBackground.setVisible(active && maid.health < maid.maxHealth);
-      if (!active) return;
-
-      const dx = this.player.x - maid.x;
-      const dy = this.floorY - maid.y;
-      const distance = Math.abs(dx);
-      maid.direction = dx < 0 ? -1 : 1;
-
-      if (maid.state === 'hurt' && time < maid.hurtUntil) {
-        maid.setTint(0xff7777);
-        maid.setFrame(maid.direction < 0 ? 7 : 3);
-        return;
-      }
-      maid.clearTint();
-
-      if (distance < 82 && Math.abs(dy) < 75) {
-        maid.setVelocityX(0);
-        if (maid.state !== 'attacking' && maid.state !== 'hurt' && time > maid.attackCooldown) {
-          maid.attackCooldown = time + 1800;
-          maid.state = 'attacking';
-          maid.setFrame(maid.direction < 0 ? 6 : 2);
-          this.time.delayedCall(260, () => {
-            if (!maid.defeated && maid.active && this.characterCanBeHitBy(maid, 48)) {
-              this.damagePlayer(maid);
-            }
-          });
-          this.time.delayedCall(900, () => {
-            if (!maid.defeated && maid.active && maid.state === 'attacking') {
-              maid.state = 'idle';
-              maid.setFrame(maid.direction < 0 ? 4 : 0);
-            }
-          });
-        } else if (maid.state !== 'attacking') {
-          maid.setFrame(maid.direction < 0 ? 4 : 0);
-        }
-      } else if (distance < 520 && Math.abs(dy) < 170) {
-        maid.state = 'move';
-        const stopDistance = 72;
-        if (distance > stopDistance) maid.setVelocityX(maid.direction * 78);
-        else maid.setVelocityX(0);
-        maid.setFrame(maid.direction < 0 ? 5 : 1);
-      } else {
-        maid.state = 'idle';
-        maid.setVelocityX(0);
-        maid.setFrame(maid.direction < 0 ? 4 : 0);
-        if (distance > 20) maid.direction = dx < 0 ? -1 : 1;
-      }
-
-      maid.healthBar.setPosition(maid.x, maid.y - 105);
-      maid.healthBarBackground.setPosition(maid.x, maid.y - 105);
+      this.updateEnemy(maid, time, active);
     });
 
     const remaining = this.maids.filter((maid) => !maid.defeated);
     const finalWave = this.levelType === 'rooms'
       ? this.roomIndex === this.level.rooms - 1 && this.maids.filter((maid) => maid.room === this.roomIndex).every((maid) => maid.defeated)
-      : this.enemyWave === (this.levelType === 'arena' ? 2 : 1) && remaining.every((maid) => maid.defeated);
-    if (finalWave) {
+      : this.enemyWave === (this.levelType === 'arena' ? ARENA_WAVE_COUNT - 1 : SCROLL_WAVE_COUNT - 1) && remaining.every((maid) => maid.defeated);
+    if (finalWave && this.level.bossBattleEnemies && !this.bossBattleStarted) {
+      this.bossBattleStarted = true;
+      this.bossBattleEnemies.forEach((enemy) => enemy.setVisible(true));
+      this.roomClearText.setText('BOSS BATTLE — STREET LIFEGUARDS');
+    } else if (finalWave && this.boss) {
       this.boss.setVisible(true);
       this.bossHealthBar.setVisible(true);
+    }
+    if (this.bossBattleStarted) {
+      this.bossBattleEnemies.forEach((enemy) => this.updateEnemy(enemy, time, true));
+      if (!this.bossBattleCompleted && this.bossBattleEnemies.every((enemy) => enemy.defeated)) {
+        this.bossBattleCompleted = true;
+        this.completeLevel();
+      }
     }
     if (this.boss && this.boss.visible && !this.boss.defeated) {
       const dx = this.player.x - this.boss.x;
       this.boss.direction = dx < 0 ? -1 : 1;
-      if (Math.abs(dx) > 105) {
+      if (this.boss.state === 'hurt' && time >= this.boss.hurtUntil) {
+        this.boss.state = 'idle';
+        this.boss.setFrame(this.boss.direction < 0 ? 4 : 0);
+      }
+      if (this.boss.state === 'hurt' && time < this.boss.hurtUntil) {
+        this.boss.setVelocityX(0);
+        this.boss.setFrame(this.boss.direction < 0 ? 7 : 3);
+      } else if (Math.abs(dx) > 105) {
+        this.boss.state = 'idle';
         this.boss.setVelocityX(dx < 0 ? -50 : 50);
         this.boss.setFrame(this.boss.direction < 0 ? 5 : 1);
       } else {
@@ -429,7 +428,7 @@ export default class GameScene extends Phaser.Scene {
             }
           });
           this.time.delayedCall(900, () => {
-            if (this.boss.visible) {
+            if (this.boss.visible && this.boss.state === 'attacking') {
               this.boss.state = 'idle';
               this.boss.setFrame(this.boss.direction < 0 ? 4 : 0);
             }
@@ -438,6 +437,63 @@ export default class GameScene extends Phaser.Scene {
       }
       this.bossHealthBar.setPosition(this.boss.x, this.boss.y - 145);
     }
+  }
+
+  updateEnemy(enemy, time, active) {
+    if (enemy.defeated) return;
+    enemy.setVisible(active);
+    enemy.healthBar.setVisible(active && enemy.health < enemy.maxHealth);
+    enemy.healthBarBackground.setVisible(active && enemy.health < enemy.maxHealth);
+    if (!active) return;
+
+    const dx = this.player.x - enemy.x;
+    const dy = this.floorY - enemy.y;
+    const distance = Math.abs(dx);
+    enemy.direction = dx < 0 ? -1 : 1;
+
+    if (enemy.state === 'hurt' && time < enemy.hurtUntil) {
+      enemy.setTint(0xff7777);
+      enemy.setFrame(enemy.direction < 0 ? 7 : 3);
+      return;
+    }
+    if (enemy.state === 'hurt') enemy.state = 'idle';
+    enemy.clearTint();
+
+    if (distance < 82 && Math.abs(dy) < 75) {
+      enemy.setVelocityX(0);
+      if (enemy.state !== 'attacking' && enemy.state !== 'hurt' && time > enemy.attackCooldown) {
+        enemy.attackCooldown = time + 1800;
+        enemy.state = 'attacking';
+        enemy.setFrame(enemy.direction < 0 ? 6 : 2);
+        this.time.delayedCall(260, () => {
+          if (!enemy.defeated && enemy.active && this.characterCanBeHitBy(enemy, 48)) {
+            this.damagePlayer(enemy);
+          }
+        });
+        this.time.delayedCall(900, () => {
+          if (!enemy.defeated && enemy.active && enemy.state === 'attacking') {
+            enemy.state = 'idle';
+            enemy.setFrame(enemy.direction < 0 ? 4 : 0);
+          }
+        });
+      } else if (enemy.state !== 'attacking') {
+        enemy.setFrame(enemy.direction < 0 ? 4 : 0);
+      }
+    } else if (distance < 520 && Math.abs(dy) < 170) {
+      enemy.state = 'move';
+      const stopDistance = 72;
+      if (distance > stopDistance) enemy.setVelocityX(enemy.direction * 78);
+      else enemy.setVelocityX(0);
+      enemy.setFrame(enemy.direction < 0 ? 5 : 1);
+    } else {
+      enemy.state = 'idle';
+      enemy.setVelocityX(0);
+      enemy.setFrame(enemy.direction < 0 ? 4 : 0);
+      if (distance > 20) enemy.direction = dx < 0 ? -1 : 1;
+    }
+
+    enemy.healthBar.setPosition(enemy.x, enemy.y - 105);
+    enemy.healthBarBackground.setPosition(enemy.x, enemy.y - 105);
   }
 
   characterCanBeHitBy(attacker, reach) {
@@ -466,8 +522,8 @@ export default class GameScene extends Phaser.Scene {
         this.time.delayedCall(360, () => { this.boss.hitThisAttack = false; });
       }
     }
-    this.maids.forEach((maid) => {
-      if (maid.defeated || maid.hitThisAttack) return;
+    [...this.maids, ...this.bossBattleEnemies].forEach((maid) => {
+      if (maid.defeated || maid.hitThisAttack || !maid.visible) return;
       if (this.levelType === 'rooms' && maid.room !== this.roomIndex) return;
       if (this.levelType !== 'rooms' && maid.wave !== this.enemyWave) return;
       const inFront = this.facing === 'right'
@@ -475,7 +531,7 @@ export default class GameScene extends Phaser.Scene {
         : maid.x <= this.player.x + 20 && maid.x >= this.player.x - 105;
       if (inFront && Math.abs(maid.y - this.floorY) < 120) {
         maid.hitThisAttack = true;
-        maid.health -= 20;
+        maid.health -= ENEMY_HIT_DAMAGE;
         maid.state = 'hurt';
         maid.hurtUntil = this.time.now + 220;
         maid.setVelocityX(this.facing === 'right' ? 95 : -95);
@@ -551,7 +607,14 @@ export default class GameScene extends Phaser.Scene {
   damageBoss() {
     if (!this.boss || !this.boss.visible || this.boss.defeated) return;
     this.boss.health -= 20;
+    this.boss.hitCount += 1;
     this.bossHealthBar.width = 80 * (this.boss.health / this.boss.maxHealth);
+    if (this.boss.hitCount % 3 === 0 && Phaser.Math.Between(1, 3) === 1) {
+      this.boss.state = 'hurt';
+      this.boss.hurtUntil = this.time.now + 220;
+      this.boss.setVelocityX(0);
+      this.boss.setFrame(this.boss.direction < 0 ? 7 : 3);
+    }
     if (this.boss.health <= 0) {
       this.boss.defeated = true;
       this.boss.setVisible(false);

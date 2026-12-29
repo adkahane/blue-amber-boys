@@ -16,7 +16,7 @@ Milestones 1–3 are implemented as a reviewable prototype:
 
 The current flow is **Boot → Title → Character Selection → Blue Amber Hotel gameplay prototype**.
 
-Milestone 3 includes arrow/WASD movement, up/down lane movement, jumping, J/X attack input, world bounds, camera follow, collision obstacles, health/damage feedback, and a practice target. The supplied interim brother art and motel-room-double reference are integrated as temporary source/reference assets.
+Milestone 3 includes arrow/WASD movement, up/down lane movement, jumping, J/X attack input, world bounds, camera follow, collision obstacles, health/damage feedback, and a practice target. The brother and motel-room assets are part of the game's asset set.
 
 ## Technology
 
@@ -69,9 +69,13 @@ npm run preview
 ├── package.json
 ├── public/
 │   └── assets/
-│       └── interim/
+│       ├── backgrounds/
+│       └── characters/
+│           ├── brothers/<character>/
+│           ├── npc/<character>/
+│           └── sources/
 ├── scripts/
-│   └── extract_interim_assets.py
+│   └── extract_game_assets.py
 └── src/
     ├── config/
     │   ├── characters.js
@@ -109,14 +113,12 @@ See [docs/art-direction.md](docs/art-direction.md) for the authoritative permane
 
 See [docs/milestones-1-3.md](docs/milestones-1-3.md) for the implemented scope and known limitations through Milestone 3.
 
-Source-derived interim character and background assets are documented in [public/assets/interim/README.md](public/assets/interim/README.md). They are temporary integration prototypes:
+The character and background assets are documented in [public/assets/README.md](public/assets/README.md):
 
 - Five brothers each have a normalized 320×320-per-frame 4-pose atlas.
 - The only supplied character poses are idle/movement/attack/hit-style candidates; complete animation sequences are not present.
-- The motel-room-double image is used as the Level 1 room prototype. Level 1 uses five 1280px-wide room screens; clearing a room and reaching the far right transports the player to the far left of the next room.
-- The other level panels are extraction prototypes and are not seamless scrolling backgrounds.
-
-Do not treat these interim outputs as approved final art or as complete production sprite sheets.
+- The motel-room-double image is used as the Level 1 room art. Level 1 uses five 1280px-wide room screens; clearing a room and reaching the far right transports the player to the far left of the next room.
+- The level panels are not seamless scrolling backgrounds.
 
 ## Controls
 
@@ -131,8 +133,8 @@ Do not treat these interim outputs as approved final art or as complete producti
 - All five brothers are available in selection and carry their ID into gameplay
 - Character attributes are centralized in `src/config/characters.js`
 - The hotel gameplay prototype has a HUD, world bounds, camera follow, obstacles, and a practice target
-- Interim supplied brother art and motel-room-double image are loaded through the BootScene
-- Interim atlases include mirrored left-facing pose copies for left walk/attack/jump prototyping
+- Supplied brother art and motel-room-double image are loaded through the BootScene
+- Character atlases include mirrored left-facing pose copies
 - `npm run build` is expected to pass
 
 Known prototype limitations: no enemy AI or maid yet, no final combat/animation states, no complete scrolling motel level, and no final production environment or character sheets.

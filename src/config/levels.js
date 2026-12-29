@@ -16,7 +16,7 @@ const levels = {
     type: 'scroll',
     segments: 3,
     enemyCharacters: ['street-skater', 'street-cyclist'],
-    bossCharacter: 'street-lifeguard'
+    bossBattleEnemies: { character: 'street-lifeguard', count: 10 }
   },
   boardwalk: {
     id: 'boardwalk',

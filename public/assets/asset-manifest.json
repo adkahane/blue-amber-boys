@@ -1,0 +1,132 @@
+{
+  "characters": [
+    {
+      "id": "ari",
+      "file": "characters/brothers/ari/ari-4-pose-sheet.png",
+      "poses": 4
+    },
+    {
+      "id": "ben",
+      "file": "characters/brothers/ben/ben-4-pose-sheet.png",
+      "poses": 4
+    },
+    {
+      "id": "adam",
+      "file": "characters/brothers/adam/adam-4-pose-sheet.png",
+      "poses": 4
+    },
+    {
+      "id": "natan",
+      "file": "characters/brothers/natan/natan-4-pose-sheet.png",
+      "poses": 4
+    },
+    {
+      "id": "raffi",
+      "file": "characters/brothers/raffi/raffi-4-pose-sheet.png",
+      "poses": 4
+    },
+    {
+      "id": "mrs-emma",
+      "role": "level-1-boss",
+      "file": "characters/npc/mrs-emma/mrs-emma-4-pose-atlas.png",
+      "poses": 4
+    },
+    {
+      "id": "maid-1",
+      "role": "level-1-enemy",
+      "file": "characters/npc/maid-1/maid-1-4-pose-atlas.png",
+      "poses": 4
+    },
+    {
+      "id": "maid-2",
+      "role": "level-1-enemy",
+      "file": "characters/npc/maid-2/maid-2-4-pose-atlas.png",
+      "poses": 4
+    },
+    {
+      "id": "street-skater",
+      "role": "level-2-enemy",
+      "source": "characters/sources/street-characters.jpeg",
+      "file": "characters/npc/street-skater/street-skater-4-pose-atlas.png",
+      "poses": 4
+    },
+    {
+      "id": "street-cyclist",
+      "role": "level-2-enemy",
+      "source": "characters/sources/street-characters.jpeg",
+      "file": "characters/npc/street-cyclist/street-cyclist-4-pose-atlas.png",
+      "poses": 4
+    },
+    {
+      "id": "street-lifeguard",
+      "role": "level-2-boss",
+      "source": "characters/sources/street-characters.jpeg",
+      "file": "characters/npc/street-lifeguard/street-lifeguard-4-pose-atlas.png",
+      "poses": 4
+    },
+    {
+      "id": "boardwalk-surfer",
+      "role": "level-3-enemy",
+      "source": "characters/sources/boardwalk-characters.jpeg",
+      "file": "characters/npc/boardwalk-surfer/boardwalk-surfer-4-pose-atlas.png",
+      "poses": 4
+    },
+    {
+      "id": "boardwalk-beachgoer",
+      "role": "level-3-enemy",
+      "source": "characters/sources/boardwalk-characters.jpeg",
+      "file": "characters/npc/boardwalk-beachgoer/boardwalk-beachgoer-4-pose-atlas.png",
+      "poses": 4
+    },
+    {
+      "id": "boardwalk-lifeguard",
+      "role": "level-3-boss",
+      "source": "characters/sources/boardwalk-characters.jpeg",
+      "file": "characters/npc/boardwalk-lifeguard/boardwalk-lifeguard-4-pose-atlas.png",
+      "poses": 4
+    },
+    {
+      "id": "arcade-employee",
+      "role": "level-4-enemy",
+      "source": "characters/sources/arcade-characters.jpeg",
+      "file": "characters/npc/arcade-employee/arcade-employee-4-pose-atlas.png",
+      "poses": 4
+    },
+    {
+      "id": "arcade-teen",
+      "role": "level-4-enemy",
+      "source": "characters/sources/arcade-characters.jpeg",
+      "file": "characters/npc/arcade-teen/arcade-teen-4-pose-atlas.png",
+      "poses": 4
+    },
+    {
+      "id": "arcade-bouncer",
+      "role": "level-4-boss",
+      "source": "characters/sources/arcade-characters.jpeg",
+      "file": "characters/npc/arcade-bouncer/arcade-bouncer-4-pose-atlas.png",
+      "poses": 4
+    }
+  ],
+  "backgrounds": [
+    {
+      "id": "blue-amber-hotel",
+      "source": "backgrounds/blue-amber-hotel-source.png",
+      "gameplay": "backgrounds/blue-amber-hotel-1280x720.png"
+    },
+    {
+      "id": "cape-may-streets",
+      "source": "backgrounds/cape-may-streets-source.png",
+      "gameplay": "backgrounds/cape-may-streets-1280x720.png"
+    },
+    {
+      "id": "boardwalk",
+      "source": "backgrounds/boardwalk-source.png",
+      "gameplay": "backgrounds/boardwalk-1280x720.png"
+    },
+    {
+      "id": "arcade",
+      "source": "backgrounds/arcade-source.png",
+      "gameplay": "backgrounds/arcade-1280x720.png"
+    }
+  ]
+}

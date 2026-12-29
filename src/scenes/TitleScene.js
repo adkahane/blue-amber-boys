@@ -14,9 +14,9 @@ export default class TitleScene extends Phaser.Scene {
 
     const moon = this.add.circle(1060, 150, 70, 0xffefad);
     moon.setStrokeStyle(5, 0xffffff);
-    this.add.text(80, 85, 'CAPE MAY', {
+    this.add.text(80, 85, 'KAHANE', {
       fontFamily: 'Arial Black',
-      fontSize: '72px',
+      fontSize: '80px',
       color: '#ffdc52',
       stroke: '#2a1738',
       strokeThickness: 12
@@ -29,7 +29,7 @@ export default class TitleScene extends Phaser.Scene {
       strokeThickness: 14
     }).setOrigin(0, 0);
 
-    this.add.text(width / 2, 278, 'GET TO THE ARCADE!', {
+    this.add.text(width / 2, 278, 'CAPE MAY ARCADE!', {
       fontFamily: 'Arial',
       fontSize: '24px',
       fontStyle: 'bold',

@@ -61,7 +61,7 @@ export default class GameScene extends Phaser.Scene {
         invulnerableUntil: 0,
         hurtUntil: 0,
         health: 100,
-        lives: data.playerLives ?? 3,
+        lives: entry.lives ?? data.playerLives ?? 3,
         respawning: false,
         eliminated: false,
         facing: 'right',
@@ -263,6 +263,7 @@ export default class GameScene extends Phaser.Scene {
       player.hud = { healthLabel, healthBackground, healthBar, livesText };
       hud.add([name, healthLabel, healthBackground, healthBar, livesText]);
     });
+    hud.addAt(backing, 0);
     this.controlText = this.add.text(970, 14, 'P1 ARROWS/WASD\nSPACE JUMP  J/X ATTACK\nGAMEPAD: A JUMP  X/Y ATTACK', {
       fontFamily: 'Arial',
       fontSize: '12px',
@@ -293,7 +294,7 @@ export default class GameScene extends Phaser.Scene {
       fontSize: '12px',
       color: '#88c0d0'
     });
-    hud.add([backing, this.controlText, this.restartText, this.titleText, this.roomText, this.roomClearText]);
+    hud.add([this.controlText, this.restartText, this.titleText, this.roomText, this.roomClearText]);
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => hud.destroy());
   }
@@ -327,7 +328,13 @@ export default class GameScene extends Phaser.Scene {
   update(time, delta) {
     if (this.levelComplete) return;
     const dt = Math.min(delta / 1000, 0.032);
-    this.players.forEach((player) => this.updatePlayer(player, time, dt));
+    const activePlayers = this.players.filter((player) => !player.eliminated && !player.respawning);
+    const primaryPlayer = activePlayers[0] ?? this.players.find((player) => !player.eliminated);
+    if (primaryPlayer) this.updatePlayer(primaryPlayer, time, dt);
+    this.updateCameraForPlayer(primaryPlayer);
+    this.players.forEach((player) => {
+      if (player !== primaryPlayer) this.updatePlayer(player, time, dt);
+    });
 
     this.updateMaids(time);
     this.players.forEach((player) => this.checkPlayerAttack(player));
@@ -344,8 +351,9 @@ export default class GameScene extends Phaser.Scene {
       if (atDoor && roomCleared && this.roomIndex < this.level.rooms - 1) {
         this.roomIndex += 1;
         this.players.forEach((player, index) => {
-          player.body.setX(90 + index * 48);
-          player.sprite.setX(90 + index * 48);
+          const spawnX = 90 + index * 48;
+          player.body.setX(spawnX);
+          player.sprite.setX(spawnX);
         });
         this.cameras.main.setScroll(0, 0);
         this.roomText.setText(`ROOM ${this.roomIndex + 1} OF ${this.level.rooms}`);
@@ -364,13 +372,6 @@ export default class GameScene extends Phaser.Scene {
       this.roomText.setText(this.levelType === 'arena' ? 'ARCADE ARENA' : 'SCROLLING SCREEN');
     }
 
-    if (this.levelType !== 'rooms') {
-      const activePlayers = this.players.filter((player) => !player.eliminated);
-      const cameraPlayers = activePlayers.length ? activePlayers : this.players;
-      const centerX = cameraPlayers.reduce((sum, player) => sum + player.body.x, 0) / cameraPlayers.length;
-      const targetScrollX = Phaser.Math.Clamp(centerX - VIEW_WIDTH / 2, 0, this.worldWidth - VIEW_WIDTH);
-      this.cameras.main.scrollX = Phaser.Math.Linear(this.cameras.main.scrollX, targetScrollX, 0.12);
-    }
   }
 
   updatePlayer(player, time, dt) {
@@ -404,7 +405,8 @@ export default class GameScene extends Phaser.Scene {
     let nextX = player.body.x;
     if (left) nextX -= PLAYER_MOVE_SPEED * dt;
     if (right) nextX += PLAYER_MOVE_SPEED * dt;
-    player.body.setX(Phaser.Math.Clamp(nextX, 30, this.worldWidth - 30));
+    const bounds = this.getVisiblePlayerBounds();
+    player.body.setX(Phaser.Math.Clamp(nextX, bounds.left, bounds.right));
     player.body.setY(player.floorY - player.playerHeight / 2 - player.jumpOffset);
     player.sprite.setPosition(player.body.x, player.floorY - player.jumpOffset);
     const pose = time < player.hurtUntil
@@ -414,6 +416,30 @@ export default class GameScene extends Phaser.Scene {
 
     if (attack && !player.inputState.attack) this.performAttack(player);
     player.inputState.attack = attack;
+  }
+
+  getVisiblePlayerBounds() {
+    const scrollX = this.cameras.main.scrollX;
+    return {
+      left: Math.max(30, scrollX + 30),
+      right: Math.min(this.worldWidth - 30, scrollX + VIEW_WIDTH - 30)
+    };
+  }
+
+  updateCameraForPlayer(player) {
+    if (!player || this.levelType === 'rooms' || player.eliminated || player.respawning) return;
+    const screenX = player.body.x - this.cameras.main.scrollX;
+    const deadzone = 220;
+    let scrollX = this.cameras.main.scrollX;
+    if (screenX > VIEW_WIDTH - deadzone) {
+      scrollX = player.body.x - (VIEW_WIDTH - deadzone);
+    } else if (screenX < deadzone) {
+      scrollX = player.body.x - deadzone;
+    }
+    this.cameras.main.setScroll(
+      Phaser.Math.Clamp(scrollX, 0, this.worldWidth - VIEW_WIDTH),
+      0
+    );
   }
 
   getPlayerInput(player) {
@@ -684,6 +710,7 @@ export default class GameScene extends Phaser.Scene {
     player.hud.livesText.setText(`LIVES ${player.lives}`);
     if (player.lives <= 0) {
       player.eliminated = true;
+      player.hud.livesText.setText('OUT');
       player.body.setVisible(false);
       player.body.body.enable = false;
       player.sprite.setVisible(false);
@@ -719,10 +746,16 @@ export default class GameScene extends Phaser.Scene {
           player.health = 100;
           player.hud.healthBar.width = 184;
           player.body.body.enable = true;
-          player.body.setPosition(90 + player.id * 48, player.floorY - player.playerHeight / 2);
+          const bounds = this.getVisiblePlayerBounds();
+          const respawnX = Phaser.Math.Clamp(
+            this.cameras.main.scrollX + VIEW_WIDTH / 2,
+            bounds.left,
+            bounds.right
+          );
+          player.body.setPosition(respawnX, player.floorY - player.playerHeight / 2);
           player.body.setVisible(true);
           player.body.setAlpha(0);
-          player.sprite.setPosition(90 + player.id * 48, player.floorY);
+          player.sprite.setPosition(respawnX, player.floorY);
           player.sprite.setVisible(true);
           player.invulnerableUntil = this.time.now + 1000;
         }
@@ -823,13 +856,14 @@ export default class GameScene extends Phaser.Scene {
     return this.players.map((player) => ({
       id: player.id,
       characterId: player.character.id,
-      gamepadIndex: player.gamepadIndex
+      gamepadIndex: player.gamepadIndex,
+      lives: player.eliminated ? 3 : player.lives
     }));
   }
 
   restartGame() {
     this.scene.restart({
-      players: this.getPlayerRoster(),
+      players: this.getPlayerRoster().map((player) => ({ ...player, lives: 3 })),
       characterId: this.character.id,
       levelKey: this.levelKey,
       levelId: this.level.id,

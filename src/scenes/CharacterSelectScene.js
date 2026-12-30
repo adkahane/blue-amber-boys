@@ -76,12 +76,7 @@ export default class CharacterSelectScene extends Phaser.Scene {
 
   create() {
     this.cardBorders = [];
-    this.players = [{
-      id: 0,
-      keyboard: true,
-      selectedIndex: 0,
-      confirmed: false
-    }];
+    this.players = [];
     this.controllerStates = new Map();
     this.playerColors = [0xffdc52, 0x55d44a, 0x55aaff, 0xff7a00];
 
@@ -153,7 +148,7 @@ export default class CharacterSelectScene extends Phaser.Scene {
       this.attributeBars[index] = this.add.graphics();
     });
 
-    this.confirmText = this.add.text(640, 676, 'ENTER: CONFIRM  |  CONTROLLERS: PRESS START TO JOIN, A TO CONFIRM', {
+    this.confirmText = this.add.text(640, 676, 'PRESS START / ENTER / CLICK A BROTHER TO JOIN  |  A / ENTER TO CONFIRM', {
       fontFamily: 'Arial Black',
       fontSize: '16px',
       color: '#ffffff'
@@ -163,17 +158,28 @@ export default class CharacterSelectScene extends Phaser.Scene {
       fontSize: '18px',
       color: '#ffdc52'
     }).setOrigin(0.5);
-    this.add.text(640, 706, 'P1: ARROWS + ENTER  |  GAMEPADS: D-PAD/STICK + A', {
+    this.add.text(640, 706, 'KEYBOARD: ARROWS  |  CONTROLLERS: D-PAD/STICK + A', {
       fontFamily: 'Arial',
       fontSize: '14px',
       color: '#ffffff'
     }).setOrigin(0.5);
     this.confirmText.setInteractive({ useHandCursor: true });
-    this.confirmText.on('pointerdown', () => this.confirmPlayer(this.players[0]));
+    this.confirmText.on('pointerdown', () => {
+      const player = this.joinKeyboardPlayer();
+      this.confirmPlayer(player);
+    });
 
-    this.leftHandler = () => this.movePlayerSelection(this.players[0], -1);
-    this.rightHandler = () => this.movePlayerSelection(this.players[0], 1);
-    this.enterHandler = () => this.confirmPlayer(this.players[0]);
+    this.leftHandler = () => this.movePlayerSelection(this.joinKeyboardPlayer(), -1);
+    this.rightHandler = () => this.movePlayerSelection(this.joinKeyboardPlayer(), 1);
+    this.enterHandler = () => {
+      const existingPlayer = this.players.find((entry) => entry.keyboard);
+      if (!existingPlayer) {
+        this.joinKeyboardPlayer();
+        return;
+      }
+      const player = existingPlayer;
+      this.confirmPlayer(player);
+    };
     this.input.keyboard.on('keydown-LEFT', this.leftHandler);
     this.input.keyboard.on('keydown-RIGHT', this.rightHandler);
     this.input.keyboard.on('keydown-ENTER', this.enterHandler);
@@ -214,17 +220,32 @@ export default class CharacterSelectScene extends Phaser.Scene {
     });
   }
 
+  joinKeyboardPlayer() {
+    let player = this.players.find((entry) => entry.keyboard);
+    if (!player && this.players.length < 4) {
+      player = this.addPlayer({ keyboard: true });
+    }
+    return player;
+  }
+
   joinPlayer(gamepadIndex) {
     if (this.players.length >= 4 || this.players.some((player) => player.gamepadIndex === gamepadIndex)) return;
+    this.addPlayer({ gamepadIndex });
+  }
+
+  addPlayer(input) {
+    if (this.players.length >= 4) return null;
     const used = new Set(this.players.map((player) => player.selectedIndex));
     const selectedIndex = characters.findIndex((_, index) => !used.has(index));
-    this.players.push({
+    const player = {
       id: this.players.length,
-      gamepadIndex,
+      ...input,
       selectedIndex: selectedIndex < 0 ? 0 : selectedIndex,
       confirmed: false
-    });
+    };
+    this.players.push(player);
     this.renderPlayers();
+    return player;
   }
 
   movePlayerSelection(player, direction) {
@@ -234,7 +255,7 @@ export default class CharacterSelectScene extends Phaser.Scene {
   }
 
   selectCharacter(index) {
-    const player = this.players[0];
+    const player = this.joinKeyboardPlayer();
     if (!player || player.confirmed) return;
     player.selectedIndex = index;
     this.renderPlayers();
@@ -251,8 +272,8 @@ export default class CharacterSelectScene extends Phaser.Scene {
       border.strokeRect([128, 368, 608, 848, 1088][player.selectedIndex] - 114, 128, 228, 314);
     });
 
-    const activePlayer = [...this.players].reverse().find((player) => !player.confirmed) ?? this.players[0];
-    const character = characters[activePlayer.selectedIndex];
+    const activePlayer = [...this.players].reverse().find((player) => !player.confirmed);
+    const character = characters[activePlayer?.selectedIndex ?? 0];
     this.infoName.setText(`${character.name} — ${character.color === '#ef3340' ? 'RED' : character.color === '#2979ff' ? 'BLUE' : character.color === '#ffd600' ? 'YELLOW' : character.color === '#20c933' ? 'GREEN' : 'ORANGE'}`);
     this.infoPersonality.setText(character.personality);
     this.infoStyle.setText(character.fightingStyle);
@@ -268,7 +289,7 @@ export default class CharacterSelectScene extends Phaser.Scene {
       bar.fillRect(x - 42, 616, 84 * (value / 10), 8);
     });
     this.playerStatusText.setText(
-      `${this.players.map((player) => `P${player.id + 1} ${characters[player.selectedIndex].name}${player.confirmed ? ' READY' : ''}`).join('   ')}${this.players.length < 4 ? '   |   PRESS START TO JOIN' : ''}`
+      `${this.players.map((player) => `P${player.id + 1} ${characters[player.selectedIndex].name}${player.confirmed ? ' READY' : ''}`).join('   ')}${this.players.length < 4 ? `${this.players.length ? '   |   ' : ''}PRESS START TO JOIN` : ''}`
     );
   }
 
@@ -294,6 +315,6 @@ export default class CharacterSelectScene extends Phaser.Scene {
   }
 
   confirmCharacter() {
-    this.confirmPlayer(this.players[0]);
+    this.confirmPlayer(this.joinKeyboardPlayer());
   }
 }

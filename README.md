@@ -123,7 +123,7 @@ The character and background assets are documented in [public/assets/README.md](
 ## Controls
 
 - **Title:** Enter or START GAME
-- **Character selection:** Player 1 uses arrow keys and Enter (or clicks); each additional player presses Start on a controller to join, uses the D-pad/left stick to choose, and A to confirm
+- **Character selection:** No player is assigned initially. The first keyboard/mouse input or controller Start joins as Player 1; each controller can press Start to join, then players choose different brothers and confirm with Enter/A
 - **Gameplay:** Player 1 uses arrows or WASD to move, Up/Down to change lane depth, Space to jump, and J/X to attack; joined controllers use the left stick/D-pad to move, A to jump, and X/Y to attack
 
 ## Milestones 1–3 checklist

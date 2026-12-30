@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { getCharacter } from '../config/characters.js';
 import levels from '../config/levels.js';
 import { playSoundEffect, setupSceneAudio } from '../audio/audioManager.js';
+import { mobileControls } from '../mobileControls.js';
 
 const VIEW_WIDTH = 1280;
 const VIEW_HEIGHT = 720;
@@ -452,12 +453,12 @@ export default class GameScene extends Phaser.Scene {
   getPlayerInput(player) {
     if (player.gamepadIndex === undefined) {
       return {
-        left: this.cursors.left.isDown || this.keys.left.isDown,
-        right: this.cursors.right.isDown || this.keys.right.isDown,
-        up: this.cursors.up.isDown || this.keys.up.isDown,
-        down: this.cursors.down.isDown || this.keys.down.isDown,
-        jump: this.keys.jump.isDown,
-        attack: this.keys.attackJ.isDown || this.keys.attackX.isDown
+        left: this.cursors.left.isDown || this.keys.left.isDown || mobileControls.left,
+        right: this.cursors.right.isDown || this.keys.right.isDown || mobileControls.right,
+        up: this.cursors.up.isDown || this.keys.up.isDown || mobileControls.up,
+        down: this.cursors.down.isDown || this.keys.down.isDown || mobileControls.down,
+        jump: this.keys.jump.isDown || mobileControls.jump,
+        attack: this.keys.attackJ.isDown || this.keys.attackX.isDown || mobileControls.attack
       };
     }
     const pad = this.input.gamepad?.getPad(player.gamepadIndex);

@@ -27,3 +27,135 @@ canvas {
   width: 100% !important;
   height: 100% !important;
 }
+
+#mobile-controls {
+  display: none;
+}
+
+body.mobile-device {
+  box-sizing: border-box;
+  display: flex;
+  height: auto;
+  min-height: 100svh;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  overflow: auto;
+  padding: 8px 0 calc(78px + env(safe-area-inset-bottom));
+}
+
+body.mobile-device #mobile-controls {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 1fr;
+  width: min(100vw, 520px);
+  gap: 8px;
+  padding: 0 8px;
+}
+
+.primary-controls {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  gap: 8px;
+}
+
+.direction-controls {
+  display: grid;
+  grid-template-columns: repeat(3, 58px);
+  grid-template-rows: repeat(2, 54px);
+  gap: 5px;
+}
+
+.direction-controls [data-control="up"] {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.direction-controls [data-control="left"] {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.direction-controls [data-control="down"] {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.direction-controls [data-control="right"] {
+  grid-column: 3;
+  grid-row: 2;
+}
+
+.action-controls {
+  display: grid;
+  grid-template-columns: repeat(2, 58px);
+  align-items: center;
+  gap: 8px;
+}
+
+.utility-controls {
+  position: fixed;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  z-index: 20;
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 8px;
+  border-radius: 14px;
+  background: rgb(17 17 17 / 75%);
+}
+
+#mobile-controls [data-control="mute"] {
+  min-width: 42px;
+}
+
+#mobile-controls button {
+  min-width: 58px;
+  min-height: 54px;
+  border: 2px solid #88c0d0;
+  border-radius: 12px;
+  background: #263650;
+  color: #fff;
+  font: 700 16px system-ui, sans-serif;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#mobile-controls button:active {
+  background: #486b83;
+  transform: scale(0.96);
+}
+
+@media (max-width: 380px) {
+  body.mobile-device #mobile-controls {
+    gap: 8px;
+    padding: 0;
+  }
+
+  .primary-controls {
+    gap: 0;
+  }
+
+  .direction-controls {
+    grid-template-columns: repeat(3, 50px);
+    grid-template-rows: repeat(2, 50px);
+  }
+
+  .action-controls {
+    grid-template-columns: repeat(2, 50px);
+  }
+
+  .utility-controls {
+    gap: 8px;
+  }
+
+  #mobile-controls button {
+    min-width: 50px;
+    min-height: 50px;
+    font-size: 14px;
+  }
+}

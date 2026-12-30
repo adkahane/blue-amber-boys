@@ -16,7 +16,7 @@ Milestones 1–3 are implemented as a reviewable prototype:
 
 The current flow is **Boot → Title → Character Selection → Blue Amber Hotel gameplay prototype**.
 
-Milestone 3 includes arrow/WASD movement, up/down lane movement, jumping, J/X attack input, world bounds, camera follow, collision obstacles, health/damage feedback, and a practice target. The brother and motel-room assets are part of the game's asset set.
+Milestone 3 includes arrow/WASD movement, up/down lane movement, jumping, J/X attack input, world bounds, camera follow, collision obstacles, health/damage feedback, and a practice target. Touchscreen devices also have on-screen movement, jump, attack, start, and music-mute controls beneath the game. The brother and motel-room assets are part of the game's asset set.
 
 ## Technology
 

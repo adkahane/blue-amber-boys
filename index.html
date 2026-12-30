@@ -7,6 +7,24 @@
   </head>
   <body>
     <main id="game-container" aria-label="Cape May Brothers game"></main>
+    <section id="mobile-controls" aria-label="Game controls">
+      <div class="primary-controls">
+        <div class="direction-controls" aria-label="Movement controls">
+          <button type="button" data-control="up" aria-label="Move up">↑</button>
+          <button type="button" data-control="left" aria-label="Move left">←</button>
+          <button type="button" data-control="down" aria-label="Move down">↓</button>
+          <button type="button" data-control="right" aria-label="Move right">→</button>
+        </div>
+        <div class="action-controls" aria-label="Action controls">
+          <button type="button" data-control="jump">Jump</button>
+          <button type="button" data-control="attack">Attack</button>
+        </div>
+      </div>
+      <div class="utility-controls" aria-label="Game options">
+        <button type="button" data-control="start" aria-label="Start or confirm">Start</button>
+        <button type="button" data-control="mute" aria-label="Toggle music mute (M)" aria-pressed="false">M</button>
+      </div>
+    </section>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

@@ -4,6 +4,18 @@ let currentMusic = null;
 let currentTrack = null;
 let musicMuted = false;
 
+export function isMusicMuted() {
+  return musicMuted;
+}
+
+export function toggleMusicMute() {
+  musicMuted = !musicMuted;
+  currentMusic?.setMute(musicMuted);
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('musicmutechange', { detail: musicMuted }));
+  }
+}
+
 export function loadAudioAssets(scene) {
   Object.values(audio.music.tracks).forEach(({ key, url }) => scene.load.audio(key, url));
   Object.values(audio.effects).forEach(({ key, url }) => scene.load.audio(key, url));
@@ -30,8 +42,7 @@ export function setupSceneAudio(scene, screen, levelKey) {
 
   scene.musicMuteHandler = (event) => {
     if (event?.repeat) return;
-    musicMuted = !musicMuted;
-    currentMusic?.setMute(musicMuted);
+    toggleMusicMute();
   };
   scene.input.keyboard.on('keydown-M', scene.musicMuteHandler);
   scene.events.once('shutdown', () => {

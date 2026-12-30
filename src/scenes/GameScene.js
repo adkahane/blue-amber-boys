@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { getCharacter } from '../config/characters.js';
 import levels from '../config/levels.js';
+import { playSoundEffect, setupSceneAudio } from '../audio/audioManager.js';
 
 const VIEW_WIDTH = 1280;
 const VIEW_HEIGHT = 720;
@@ -29,6 +30,7 @@ export default class GameScene extends Phaser.Scene {
 
   create(data) {
     this.levelKey = data.levelKey || 'blueAmberHotel';
+    setupSceneAudio(this, 'level', this.levelKey);
     this.level = levels[this.levelKey];
     this.levelType = this.level.type;
     this.worldWidth = this.levelType === 'rooms'
@@ -328,13 +330,10 @@ export default class GameScene extends Phaser.Scene {
   update(time, delta) {
     if (this.levelComplete) return;
     const dt = Math.min(delta / 1000, 0.032);
+    this.players.forEach((player) => this.updatePlayer(player, time, dt));
     const activePlayers = this.players.filter((player) => !player.eliminated && !player.respawning);
-    const primaryPlayer = activePlayers[0] ?? this.players.find((player) => !player.eliminated);
-    if (primaryPlayer) this.updatePlayer(primaryPlayer, time, dt);
-    this.updateCameraForPlayer(primaryPlayer);
-    this.players.forEach((player) => {
-      if (player !== primaryPlayer) this.updatePlayer(player, time, dt);
-    });
+    this.updateCameraForPlayers(activePlayers);
+    this.players.forEach((player) => this.constrainPlayerToViewport(player));
 
     this.updateMaids(time);
     this.players.forEach((player) => this.checkPlayerAttack(player));
@@ -426,18 +425,26 @@ export default class GameScene extends Phaser.Scene {
     };
   }
 
-  updateCameraForPlayer(player) {
-    if (!player || this.levelType === 'rooms' || player.eliminated || player.respawning) return;
-    const screenX = player.body.x - this.cameras.main.scrollX;
+  constrainPlayerToViewport(player) {
+    if (player.eliminated || player.respawning) return;
+    const bounds = this.getVisiblePlayerBounds();
+    player.body.setX(Phaser.Math.Clamp(player.body.x, bounds.left, bounds.right));
+    player.sprite.setX(player.body.x);
+  }
+
+  updateCameraForPlayers(players) {
+    if (this.levelType === 'rooms' || players.length === 0) return;
     const deadzone = 220;
-    let scrollX = this.cameras.main.scrollX;
-    if (screenX > VIEW_WIDTH - deadzone) {
-      scrollX = player.body.x - (VIEW_WIDTH - deadzone);
-    } else if (screenX < deadzone) {
-      scrollX = player.body.x - deadzone;
+    const scrollX = this.cameras.main.scrollX;
+    const screenPositions = players.map((player) => player.body.x - scrollX);
+    let targetScrollX = scrollX;
+    if (screenPositions.every((x) => x > VIEW_WIDTH - deadzone)) {
+      targetScrollX = Math.min(...players.map((player) => player.body.x)) - (VIEW_WIDTH - deadzone);
+    } else if (screenPositions.every((x) => x < deadzone)) {
+      targetScrollX = Math.max(...players.map((player) => player.body.x)) - deadzone;
     }
     this.cameras.main.setScroll(
-      Phaser.Math.Clamp(scrollX, 0, this.worldWidth - VIEW_WIDTH),
+      Phaser.Math.Clamp(targetScrollX, 0, this.worldWidth - VIEW_WIDTH),
       0
     );
   }
@@ -534,11 +541,12 @@ export default class GameScene extends Phaser.Scene {
           this.boss.attackCooldown = this.time.now + 1800;
           this.boss.state = 'attacking';
           this.boss.setFrame(this.boss.direction < 0 ? 6 : 2);
+          playSoundEffect(this, 'enemyAttack');
           this.time.delayedCall(300, () => {
             const victim = this.boss.targetPlayer;
             if (this.boss.visible && !this.boss.defeated && victim &&
               this.characterCanBeHitBy(this.boss, 72, victim)) {
-              this.damagePlayer(victim);
+              this.damagePlayer(victim, 'boss');
             }
           });
           this.time.delayedCall(900, () => {
@@ -590,10 +598,11 @@ export default class GameScene extends Phaser.Scene {
         enemy.attackCooldown = time + 1800;
         enemy.state = 'attacking';
         enemy.setFrame(enemy.direction < 0 ? 6 : 2);
+        playSoundEffect(this, 'enemyAttack');
         this.time.delayedCall(260, () => {
           const victim = enemy.targetPlayer;
           if (!enemy.defeated && enemy.active && victim && this.characterCanBeHitBy(enemy, 48, victim)) {
-            this.damagePlayer(victim);
+            this.damagePlayer(victim, 'enemy');
           }
         });
         this.time.delayedCall(900, () => {
@@ -658,6 +667,7 @@ export default class GameScene extends Phaser.Scene {
       this.boss.hitPlayersThisAttack ??= new Set();
       if (this.playerFistTouchesEnemySprite(this.boss, player) && !this.boss.hitPlayersThisAttack.has(player.id)) {
         this.boss.hitPlayersThisAttack.add(player.id);
+        playSoundEffect(this, this.boss.health <= ENEMY_HIT_DAMAGE ? 'playerDefeat' : 'playerHit');
         this.damageBoss();
         this.time.delayedCall(360, () => this.boss.hitPlayersThisAttack.delete(player.id));
       }
@@ -669,6 +679,7 @@ export default class GameScene extends Phaser.Scene {
       if (this.levelType !== 'rooms' && maid.wave !== this.enemyWave) return;
       if (this.playerFistTouchesEnemySprite(maid, player)) {
         maid.hitPlayersThisAttack.add(player.id);
+        playSoundEffect(this, maid.health <= ENEMY_HIT_DAMAGE ? 'playerDefeat' : 'playerHit');
         maid.health -= ENEMY_HIT_DAMAGE;
         maid.state = 'hurt';
         maid.hurtUntil = this.time.now + 220;
@@ -695,8 +706,9 @@ export default class GameScene extends Phaser.Scene {
       fistY - PLAYER_FIST_RADIUS <= enemy.y;
   }
 
-  damagePlayer(player) {
+  damagePlayer(player, attacker = 'enemy') {
     if (!player || this.time.now < player.invulnerableUntil) return;
+    playSoundEffect(this, attacker === 'boss' ? 'bossHit' : 'enemyHit');
     player.invulnerableUntil = this.time.now + 900;
     player.hurtUntil = this.time.now + 350;
     player.health = Math.max(0, player.health - 10);
@@ -873,6 +885,7 @@ export default class GameScene extends Phaser.Scene {
 
   performAttack(player) {
     if (player.attackCooldown || player.eliminated || player.respawning) return;
+    playSoundEffect(this, 'playerAttack');
     player.attackCooldown = true;
     player.attacking = true;
     this.time.delayedCall(180, () => { player.attacking = false; });

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import characters from '../config/characters.js';
+import { setupSceneAudio } from '../audio/audioManager.js';
 
 function drawPlaceholderCharacter(scene, character, x, baseY) {
   const g = scene.add.graphics();
@@ -75,6 +76,7 @@ export default class CharacterSelectScene extends Phaser.Scene {
   }
 
   create() {
+    setupSceneAudio(this, 'characterSelect');
     this.cardBorders = [];
     this.players = [];
     this.controllerStates = new Map();

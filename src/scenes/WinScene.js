@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { setupSceneAudio } from '../audio/audioManager.js';
 
 export default class WinScene extends Phaser.Scene {
   constructor() {
@@ -6,6 +7,7 @@ export default class WinScene extends Phaser.Scene {
   }
 
   create() {
+    setupSceneAudio(this, 'win');
     this.add.rectangle(0, 0, 1280, 720, 0x17223b).setOrigin(0);
     this.add.text(640, 300, 'YOU WON', {
       fontFamily: 'Arial Black',

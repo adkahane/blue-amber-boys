@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import levels from '../config/levels.js';
+import { setupSceneAudio } from '../audio/audioManager.js';
 
 export default class LevelSelectScene extends Phaser.Scene {
   constructor() {
@@ -7,6 +8,7 @@ export default class LevelSelectScene extends Phaser.Scene {
   }
 
   create(data) {
+    setupSceneAudio(this, 'levelSelect');
     this.characterId = data.characterId;
     this.players = data.players ?? [{ id: 0, characterId: data.characterId }];
     this.levelKeys = Object.keys(levels);

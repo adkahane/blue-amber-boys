@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { setupSceneAudio } from '../audio/audioManager.js';
 
 export default class CutsceneScene extends Phaser.Scene {
   constructor() {
@@ -6,6 +7,7 @@ export default class CutsceneScene extends Phaser.Scene {
   }
 
   create(data) {
+    setupSceneAudio(this, 'cutscene');
     this.nextData = data;
     this.add.rectangle(0, 0, 1280, 720, 0x111827).setOrigin(0);
     this.add.text(640, 300, 'LEVEL CUTSCENE PLACEHOLDER', {

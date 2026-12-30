@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { loadAudioAssets } from '../audio/audioManager.js';
 
 export default class BootScene extends Phaser.Scene {
   constructor() {
@@ -6,6 +7,7 @@ export default class BootScene extends Phaser.Scene {
   }
 
   preload() {
+    loadAudioAssets(this);
     ['ari', 'ben', 'adam', 'natan', 'raffi'].forEach((character) => {
       this.load.spritesheet(
         `brother-${character}`,

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { setupSceneAudio } from '../audio/audioManager.js';
 
 export default class TitleScene extends Phaser.Scene {
   constructor() {
@@ -6,6 +7,7 @@ export default class TitleScene extends Phaser.Scene {
   }
 
   create() {
+    setupSceneAudio(this, 'title');
     const { width, height } = this.scale;
 
     this.add.rectangle(0, 0, width, height, 0x17365a).setOrigin(0);

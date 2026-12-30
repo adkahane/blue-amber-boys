@@ -101,7 +101,7 @@ The Milestone 3 folder structure remains intentionally small. It will expand for
 - Scoring and ticket tracking
 - Character and prize selection
 - Pause, game-over, high-score, ending, and credits screens
-- Architecture for eventual cooperative play
+- Local co-op for up to four players
 
 ## Reference assets
 
@@ -123,8 +123,8 @@ The character and background assets are documented in [public/assets/README.md](
 ## Controls
 
 - **Title:** Enter or START GAME
-- **Character selection:** arrow keys or mouse; Enter confirms
-- **Gameplay:** arrows or WASD move, Up/Down change the lane depth, Space jumps, J or X attacks
+- **Character selection:** Player 1 uses arrow keys and Enter (or clicks); each additional player presses Start on a controller to join, uses the D-pad/left stick to choose, and A to confirm
+- **Gameplay:** Player 1 uses arrows or WASD to move, Up/Down to change lane depth, Space to jump, and J/X to attack; joined controllers use the left stick/D-pad to move, A to jump, and X/Y to attack
 
 ## Milestones 1–3 checklist
 

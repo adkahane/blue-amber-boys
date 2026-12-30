@@ -8,8 +8,10 @@ export default class LevelSelectScene extends Phaser.Scene {
 
   create(data) {
     this.characterId = data.characterId;
+    this.players = data.players ?? [{ id: 0, characterId: data.characterId }];
     this.levelKeys = Object.keys(levels);
     this.selectedIndex = 0;
+    this.controllerStates = new Map();
 
     this.add.rectangle(0, 0, 1280, 720, 0x17223b).setOrigin(0);
     this.add.text(640, 70, 'SELECT LEVEL', {
@@ -32,13 +34,38 @@ export default class LevelSelectScene extends Phaser.Scene {
       return { box, label };
     });
 
-    this.input.keyboard.on('keydown-UP', () => this.selectLevel((this.selectedIndex - 1 + this.levelKeys.length) % this.levelKeys.length));
-    this.input.keyboard.on('keydown-DOWN', () => this.selectLevel((this.selectedIndex + 1) % this.levelKeys.length));
-    this.input.keyboard.on('keydown-ENTER', () => this.startLevel());
+    this.upHandler = () => this.selectLevel((this.selectedIndex - 1 + this.levelKeys.length) % this.levelKeys.length);
+    this.downHandler = () => this.selectLevel((this.selectedIndex + 1) % this.levelKeys.length);
+    this.enterHandler = () => this.startLevel();
+    this.input.keyboard.on('keydown-UP', this.upHandler);
+    this.input.keyboard.on('keydown-DOWN', this.downHandler);
+    this.input.keyboard.on('keydown-ENTER', this.enterHandler);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      this.input.keyboard.removeAllListeners();
+      this.input.keyboard.off('keydown-UP', this.upHandler);
+      this.input.keyboard.off('keydown-DOWN', this.downHandler);
+      this.input.keyboard.off('keydown-ENTER', this.enterHandler);
     });
     this.selectLevel(0);
+  }
+
+  update(time) {
+    this.players.forEach((player) => {
+      if (player.gamepadIndex === undefined) return;
+      const pad = this.input.gamepad?.getPad(player.gamepadIndex);
+      if (!pad?.connected) return;
+      const state = this.controllerStates.get(player.gamepadIndex) ?? { confirmDown: false, navAt: 0 };
+      const vertical = pad.axes[1]?.getValue() ?? 0;
+      const up = pad.up || vertical < -0.55;
+      const down = pad.down || vertical > 0.55;
+      if (time >= state.navAt && (up || down)) {
+        this.selectLevel((this.selectedIndex + (up ? -1 : 1) + this.levelKeys.length) % this.levelKeys.length);
+        state.navAt = time + 220;
+      }
+      const confirmDown = Boolean(pad.buttons[0]?.pressed);
+      if (confirmDown && !state.confirmDown) this.startLevel();
+      state.confirmDown = confirmDown;
+      this.controllerStates.set(player.gamepadIndex, state);
+    });
   }
 
   selectLevel(index) {
@@ -51,7 +78,8 @@ export default class LevelSelectScene extends Phaser.Scene {
       characterId: this.characterId,
       levelId: levels[this.levelKeys[this.selectedIndex]].id,
       levelKey: this.levelKeys[this.selectedIndex],
-      nextLevelIndex: this.selectedIndex
+      nextLevelIndex: this.selectedIndex,
+      players: this.players
     });
   }
 }

@@ -75,8 +75,15 @@ export default class CharacterSelectScene extends Phaser.Scene {
   }
 
   create() {
-    this.selectedIndex = 0;
     this.cardBorders = [];
+    this.players = [{
+      id: 0,
+      keyboard: true,
+      selectedIndex: 0,
+      confirmed: false
+    }];
+    this.controllerStates = new Map();
+    this.playerColors = [0xffdc52, 0x55d44a, 0x55aaff, 0xff7a00];
 
     this.add.rectangle(0, 0, 1280, 720, 0x17223b).setOrigin(0);
     this.add.text(640, 38, 'CHOOSE YOUR BROTHER', {
@@ -116,17 +123,17 @@ export default class CharacterSelectScene extends Phaser.Scene {
       zone.on('pointerout', () => card.setFillStyle(0xf4efe3));
     });
 
-    this.infoName = this.add.text(640, 532, '', {
+    this.infoName = this.add.text(640, 508, '', {
       fontFamily: 'Arial Black',
       fontSize: '26px',
       color: '#ffdc52'
     }).setOrigin(0.5);
-    this.infoPersonality = this.add.text(640, 566, '', {
+    this.infoPersonality = this.add.text(640, 540, '', {
       fontFamily: 'Arial',
       fontSize: '16px',
       color: '#ffffff'
     }).setOrigin(0.5);
-    this.infoStyle = this.add.text(640, 590, '', {
+    this.infoStyle = this.add.text(640, 564, '', {
       fontFamily: 'Arial',
       fontSize: '16px',
       fontStyle: 'bold',
@@ -138,7 +145,7 @@ export default class CharacterSelectScene extends Phaser.Scene {
     const attributeNames = ['Power', 'Speed', 'Defense', 'Health', 'Technique'];
     attributeNames.forEach((name, index) => {
       const x = 370 + index * 138;
-      this.attributeTexts[index] = this.add.text(x, 626, name, {
+      this.attributeTexts[index] = this.add.text(x, 594, name, {
         fontFamily: 'Arial',
         fontSize: '13px',
         color: '#ffffff'
@@ -146,22 +153,27 @@ export default class CharacterSelectScene extends Phaser.Scene {
       this.attributeBars[index] = this.add.graphics();
     });
 
-    this.confirmText = this.add.text(640, 690, 'CONFIRM CHARACTER', {
+    this.confirmText = this.add.text(640, 676, 'ENTER: CONFIRM  |  CONTROLLERS: PRESS START TO JOIN, A TO CONFIRM', {
       fontFamily: 'Arial Black',
-      fontSize: '22px',
-      color: '#202530'
+      fontSize: '16px',
+      color: '#ffffff'
     }).setOrigin(0.5);
-    this.confirmBackground = this.add.rectangle(640, 690, 310, 45, 0xffdc52)
-      .setStrokeStyle(4, 0xffffff);
-    this.confirmText.setDepth(2);
-    const confirmZone = this.add.zone(640, 690, 310, 45).setInteractive({ useHandCursor: true });
-    confirmZone.on('pointerover', () => this.confirmBackground.setFillStyle(0xffffff));
-    confirmZone.on('pointerout', () => this.confirmBackground.setFillStyle(0xffdc52));
-    confirmZone.on('pointerdown', () => this.confirmCharacter());
+    this.playerStatusText = this.add.text(640, 646, '', {
+      fontFamily: 'Arial Black',
+      fontSize: '18px',
+      color: '#ffdc52'
+    }).setOrigin(0.5);
+    this.add.text(640, 706, 'P1: ARROWS + ENTER  |  GAMEPADS: D-PAD/STICK + A', {
+      fontFamily: 'Arial',
+      fontSize: '14px',
+      color: '#ffffff'
+    }).setOrigin(0.5);
+    this.confirmText.setInteractive({ useHandCursor: true });
+    this.confirmText.on('pointerdown', () => this.confirmPlayer(this.players[0]));
 
-    this.leftHandler = () => this.selectCharacter((this.selectedIndex - 1 + characters.length) % characters.length);
-    this.rightHandler = () => this.selectCharacter((this.selectedIndex + 1) % characters.length);
-    this.enterHandler = () => this.confirmCharacter();
+    this.leftHandler = () => this.movePlayerSelection(this.players[0], -1);
+    this.rightHandler = () => this.movePlayerSelection(this.players[0], 1);
+    this.enterHandler = () => this.confirmPlayer(this.players[0]);
     this.input.keyboard.on('keydown-LEFT', this.leftHandler);
     this.input.keyboard.on('keydown-RIGHT', this.rightHandler);
     this.input.keyboard.on('keydown-ENTER', this.enterHandler);
@@ -171,20 +183,76 @@ export default class CharacterSelectScene extends Phaser.Scene {
       this.input.keyboard.off('keydown-ENTER', this.enterHandler);
     });
 
-    this.selectCharacter(0);
+    this.renderPlayers();
+  }
+
+  update(time) {
+    const pads = this.input.gamepad?.gamepads ?? [];
+    pads.forEach((pad) => {
+      if (!pad?.connected) return;
+      const startDown = Boolean(pad.buttons[9]?.pressed);
+      const state = this.controllerStates.get(pad.index) ?? { startDown: false, confirmDown: false, navAt: 0 };
+      if (startDown && !state.startDown && !this.players.some((player) => player.gamepadIndex === pad.index)) {
+        this.joinPlayer(pad.index);
+      }
+      state.startDown = startDown;
+
+      const player = this.players.find((entry) => entry.gamepadIndex === pad.index);
+      if (player && !player.confirmed) {
+        const horizontal = pad.axes[0]?.getValue() ?? 0;
+        const left = pad.left || horizontal < -0.55;
+        const right = pad.right || horizontal > 0.55;
+        if (time >= state.navAt && (left || right)) {
+          this.movePlayerSelection(player, left ? -1 : 1);
+          state.navAt = time + 220;
+        }
+        const confirmDown = Boolean(pad.buttons[0]?.pressed);
+        if (confirmDown && !state.confirmDown) this.confirmPlayer(player);
+        state.confirmDown = confirmDown;
+      }
+      this.controllerStates.set(pad.index, state);
+    });
+  }
+
+  joinPlayer(gamepadIndex) {
+    if (this.players.length >= 4 || this.players.some((player) => player.gamepadIndex === gamepadIndex)) return;
+    const used = new Set(this.players.map((player) => player.selectedIndex));
+    const selectedIndex = characters.findIndex((_, index) => !used.has(index));
+    this.players.push({
+      id: this.players.length,
+      gamepadIndex,
+      selectedIndex: selectedIndex < 0 ? 0 : selectedIndex,
+      confirmed: false
+    });
+    this.renderPlayers();
+  }
+
+  movePlayerSelection(player, direction) {
+    if (!player || player.confirmed) return;
+    player.selectedIndex = (player.selectedIndex + direction + characters.length) % characters.length;
+    this.renderPlayers();
   }
 
   selectCharacter(index) {
-    this.selectedIndex = index;
+    const player = this.players[0];
+    if (!player || player.confirmed) return;
+    player.selectedIndex = index;
+    this.renderPlayers();
+  }
+
+  renderPlayers() {
     this.cardBorders.forEach((border, borderIndex) => {
       border.clear();
-      if (borderIndex === index) {
-        border.lineStyle(7, 0xffdc52);
-        border.strokeRect([128, 368, 608, 848, 1088][borderIndex] - 114, 128, 228, 314);
-      }
+    });
+    this.players.forEach((player) => {
+      const border = this.cardBorders[player.selectedIndex];
+      const color = this.playerColors[player.id];
+      border.lineStyle(player.confirmed ? 4 : 7, color);
+      border.strokeRect([128, 368, 608, 848, 1088][player.selectedIndex] - 114, 128, 228, 314);
     });
 
-    const character = characters[index];
+    const activePlayer = [...this.players].reverse().find((player) => !player.confirmed) ?? this.players[0];
+    const character = characters[activePlayer.selectedIndex];
     this.infoName.setText(`${character.name} — ${character.color === '#ef3340' ? 'RED' : character.color === '#2979ff' ? 'BLUE' : character.color === '#ffd600' ? 'YELLOW' : character.color === '#20c933' ? 'GREEN' : 'ORANGE'}`);
     this.infoPersonality.setText(character.personality);
     this.infoStyle.setText(character.fightingStyle);
@@ -195,16 +263,37 @@ export default class CharacterSelectScene extends Phaser.Scene {
       const x = 370 + attributeIndex * 138;
       bar.clear();
       bar.fillStyle(0x596174);
-      bar.fillRect(x - 42, 648, 84, 8);
+      bar.fillRect(x - 42, 616, 84, 8);
       bar.fillStyle(0xffdc52);
-      bar.fillRect(x - 42, 648, 84 * (value / 10), 8);
+      bar.fillRect(x - 42, 616, 84 * (value / 10), 8);
     });
+    this.playerStatusText.setText(
+      `${this.players.map((player) => `P${player.id + 1} ${characters[player.selectedIndex].name}${player.confirmed ? ' READY' : ''}`).join('   ')}${this.players.length < 4 ? '   |   PRESS START TO JOIN' : ''}`
+    );
+  }
+
+  confirmPlayer(player) {
+    if (!player || player.confirmed || !this.scene.isActive()) return;
+    const alreadySelected = this.players.some((other) =>
+      other !== player && other.confirmed && other.selectedIndex === player.selectedIndex
+    );
+    if (alreadySelected) {
+      this.playerStatusText.setText(`${characters[player.selectedIndex].name} IS ALREADY TAKEN`);
+      return;
+    }
+    player.confirmed = true;
+    this.renderPlayers();
+    if (this.players.every((entry) => entry.confirmed)) {
+      const players = this.players.map((entry) => ({
+        id: entry.id,
+        characterId: characters[entry.selectedIndex].id,
+        gamepadIndex: entry.gamepadIndex
+      }));
+      this.scene.start('LevelSelect', { players, characterId: players[0].characterId });
+    }
   }
 
   confirmCharacter() {
-    if (this.scene.isActive()) {
-      this.scene.stop();
-      this.scene.start('LevelSelect', { characterId: characters[this.selectedIndex].id });
-    }
+    this.confirmPlayer(this.players[0]);
   }
 }

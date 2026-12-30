@@ -24,6 +24,9 @@ const gameConfig = {
       debug: false
     }
   },
+  input: {
+    gamepad: true
+  },
   scene: [BootScene, TitleScene, CharacterSelectScene, LevelSelectScene, CutsceneScene, LevelLaunchScene, GameScene, WinScene]
 };
 

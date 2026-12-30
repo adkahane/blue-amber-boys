@@ -21,5 +21,12 @@ export default class LevelLaunchScene extends Phaser.Scene {
     this.launch = () => this.scene.start('Game', data);
     this.input.keyboard.once('keydown', this.launch);
     this.input.once('pointerdown', this.launch);
+    this.gamepadHandler = (pad, button) => {
+      if (button.index === 0) this.launch();
+    };
+    this.input.gamepad?.on('down', this.gamepadHandler);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.input.gamepad?.off('down', this.gamepadHandler);
+    });
   }
 }

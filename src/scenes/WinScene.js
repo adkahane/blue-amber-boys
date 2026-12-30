@@ -24,5 +24,10 @@ export default class WinScene extends Phaser.Scene {
     this.returnToTitle = () => this.scene.start('Title');
     this.input.keyboard.once('keydown', this.returnToTitle);
     this.input.once('pointerdown', this.returnToTitle);
+    this.gamepadHandler = () => this.returnToTitle();
+    this.input.gamepad?.on('down', this.gamepadHandler);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.input.gamepad?.off('down', this.gamepadHandler);
+    });
   }
 }

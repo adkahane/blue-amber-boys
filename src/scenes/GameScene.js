@@ -42,22 +42,34 @@ export default class GameScene extends Phaser.Scene {
     this.waveTransitionAt = 0;
     this.levelComplete = false;
     this.waveActive = true;
-    this.character = getCharacter(data.characterId);
-    this.floorY = 610;
-    this.playerHeight = { ari: 128, ben: 128, adam: 116, natan: 108, raphael: 82 }[this.character.id];
-    this.jumpOffset = 0;
-    this.jumpVelocity = 0;
-    this.isJumping = false;
-    this.attacking = false;
-    this.attackCooldown = false;
-    this.invulnerableUntil = 0;
-    this.playerHurtUntil = 0;
-    this.playerHealth = 100;
-    this.playerLives = data.playerLives ?? 3;
-    this.currentLevelLives = this.playerLives;
-    this.respawning = false;
-    this.facing = 'right';
-    this.jumpBaseOffset = 0;
+    const playerRoster = data.players?.length
+      ? data.players
+      : [{ id: 0, characterId: data.characterId }];
+    this.players = playerRoster.map((entry, index) => {
+      const character = getCharacter(entry.characterId);
+      return {
+        id: index,
+        character,
+        gamepadIndex: entry.gamepadIndex,
+        floorY: 610,
+        playerHeight: { ari: 128, ben: 128, adam: 116, natan: 108, raphael: 82 }[character.id],
+        jumpOffset: 0,
+        jumpVelocity: 0,
+        isJumping: false,
+        attacking: false,
+        attackCooldown: false,
+        invulnerableUntil: 0,
+        hurtUntil: 0,
+        health: 100,
+        lives: data.playerLives ?? 3,
+        respawning: false,
+        eliminated: false,
+        facing: 'right',
+        moveDirection: 0,
+        inputState: { jump: false, attack: false }
+      };
+    });
+    this.character = this.players[0].character;
 
     this.physics.world.setBounds(0, 0, this.worldWidth, WORLD_HEIGHT);
     this.cameras.main.setBounds(0, 0, this.worldWidth, WORLD_HEIGHT);
@@ -68,13 +80,8 @@ export default class GameScene extends Phaser.Scene {
     this.createHud();
     this.createInput();
 
-    if (this.levelType === 'rooms') {
-      this.cameras.main.stopFollow();
-      this.cameras.main.setScroll(0, 0);
-    } else {
-      this.cameras.main.startFollow(this.player, true, 0.12, 0.12);
-      this.cameras.main.setDeadzone(220, 120);
-    }
+    this.cameras.main.stopFollow();
+    this.cameras.main.setScroll(0, 0);
 
     const levelTitle = this.add.text(640, 120, 'LEVEL 1 — THE BLUE AMBER HOTEL', {
       fontFamily: 'Arial Black',
@@ -105,7 +112,6 @@ export default class GameScene extends Phaser.Scene {
         .setDisplaySize(this.worldWidth, VIEW_HEIGHT).setDepth(-5);
     }
 
-    this.playerCharacterGraphics = this.add.graphics().setDepth(12);
   }
 
   createPlayer() {
@@ -114,19 +120,21 @@ export default class GameScene extends Phaser.Scene {
       texture.generateTexture('player-hitbox', 48, 110);
     }
 
-    this.player = this.physics.add.sprite(340, this.floorY - this.playerHeight / 2, 'player-hitbox');
-    this.player.setVisible(false);
-    this.player.setAlpha(0);
-    this.player.setCollideWorldBounds(true);
-    this.player.body.setSize(42, Math.max(70, this.playerHeight));
-    this.player.body.setOffset(3, 0);
+    this.players.forEach((player, index) => {
+      const x = 340 + index * 48;
+      player.body = this.physics.add.sprite(x, player.floorY - player.playerHeight / 2, 'player-hitbox');
+      player.body.setVisible(false);
+      player.body.setAlpha(0);
+      player.body.setCollideWorldBounds(true);
+      player.body.body.setSize(42, Math.max(70, player.playerHeight));
+      player.body.body.setOffset(3, 0);
 
-    const assetId = this.character.id === 'raphael' ? 'raffi' : this.character.id;
-    this.brotherSprite = this.add.sprite(340, this.floorY, `brother-${assetId}`, 0)
-      .setOrigin(0.5, 1)
-      .setScale(0.65)
-      .setDepth(12);
-    this.playerCharacterGraphics.setVisible(false);
+      const assetId = player.character.id === 'raphael' ? 'raffi' : player.character.id;
+      player.sprite = this.add.sprite(x, player.floorY, `brother-${assetId}`, 0)
+        .setOrigin(0.5, 1)
+        .setScale(0.65)
+        .setDepth(12 + index / 100);
+    });
   }
 
   createMaidEnemies() {
@@ -232,65 +240,60 @@ export default class GameScene extends Phaser.Scene {
   createHud() {
     const hud = this.add.container(0, 0).setScrollFactor(0).setDepth(50);
     const backing = this.add.rectangle(640, 46, 1280, 92, 0x17223b, 0.96);
-    const name = this.add.text(24, 18, this.character.name, {
-      fontFamily: 'Arial Black',
-      fontSize: '27px',
+    this.players.forEach((player, index) => {
+      const x = 18 + index * 230;
+      const name = this.add.text(x, 14, `P${index + 1} ${player.character.name}`, {
+        fontFamily: 'Arial Black',
+        fontSize: '19px',
+        color: '#ffffff'
+      });
+      const healthLabel = this.add.text(x, 43, 'HEALTH', {
+        fontFamily: 'Arial',
+        fontSize: '12px',
+        color: '#88c0d0'
+      });
+      const healthBackground = this.add.rectangle(x, 63, 184, 12, 0x596174).setOrigin(0, 0.5);
+      const healthBar = this.add.rectangle(x, 63, 184, 12, Phaser.Display.Color.HexStringToColor(player.character.color).color).setOrigin(0, 0.5);
+      const livesText = this.add.text(x, 76, `LIVES ${player.lives}`, {
+        fontFamily: 'Arial',
+        fontSize: '12px',
+        fontStyle: 'bold',
+        color: '#ffdc52'
+      });
+      player.hud = { healthLabel, healthBackground, healthBar, livesText };
+      hud.add([name, healthLabel, healthBackground, healthBar, livesText]);
+    });
+    this.controlText = this.add.text(970, 14, 'P1 ARROWS/WASD\nSPACE JUMP  J/X ATTACK\nGAMEPAD: A JUMP  X/Y ATTACK', {
+      fontFamily: 'Arial',
+      fontSize: '12px',
       color: '#ffffff'
     });
-    this.healthLabel = this.add.text(24, 52, 'HEALTH', {
-      fontFamily: 'Arial',
-      fontSize: '14px',
-      color: '#88c0d0'
-    });
-    this.healthBackground = this.add.rectangle(98, 58, 220, 18, 0x596174).setOrigin(0, 0.5);
-    this.healthBar = this.add.rectangle(98, 58, 176, 18, 0xef3340).setOrigin(0, 0.5);
-    this.livesText = this.add.text(24, 78, `LIVES ${this.playerLives}`, {
-      fontFamily: 'Arial',
-      fontSize: '14px',
-      fontStyle: 'bold',
-      color: '#ffdc52'
-    });
-    this.scoreText = this.add.text(370, 22, 'SCORE\n000000', {
-      fontFamily: 'Arial',
-      fontSize: '15px',
-      color: '#88c0d0'
-    });
-    this.ticketsText = this.add.text(580, 22, 'TICKETS\n50,000', {
-      fontFamily: 'Arial',
-      fontSize: '15px',
-      color: '#88c0d0'
-    });
-    this.controlText = this.add.text(1040, 24, 'ARROWS/WASD MOVE\nSPACE JUMP  J/X ATTACK', {
-      fontFamily: 'Arial',
-      fontSize: '14px',
-      color: '#ffffff'
-    });
-    this.restartText = this.add.text(1040, 58, 'R RESTART', {
+    this.restartText = this.add.text(970, 58, 'R RESTART', {
       fontFamily: 'Arial',
       fontSize: '12px',
       color: '#88c0d0'
     }).setInteractive({ useHandCursor: true });
-    this.restartText.on('pointerdown', () => this.scene.restart({ characterId: this.character.id }));
-    this.titleText = this.add.text(1160, 58, 'ESC TITLE', {
+    this.restartText.on('pointerdown', () => this.restartGame());
+    this.titleText = this.add.text(1080, 58, 'ESC TITLE', {
       fontFamily: 'Arial',
       fontSize: '12px',
       color: '#88c0d0'
     }).setInteractive({ useHandCursor: true });
     this.titleText.on('pointerdown', () => this.scene.start('Title'));
-    this.roomText = this.add.text(1040, 78, this.levelType === 'rooms'
+    this.roomText = this.add.text(1160, 58, this.levelType === 'rooms'
       ? `ROOM 1 OF ${this.level.rooms}`
       : (this.levelType === 'arena' ? 'ARCADE ARENA' : 'SCROLLING SCREEN'), {
       fontFamily: 'Arial',
-      fontSize: '14px',
+      fontSize: '11px',
       fontStyle: 'bold',
       color: '#ffdc52'
     });
-    this.roomClearText = this.add.text(1040, 98, '', {
+    this.roomClearText = this.add.text(970, 78, '', {
       fontFamily: 'Arial',
       fontSize: '12px',
       color: '#88c0d0'
     });
-    hud.add([backing, name, this.healthLabel, this.healthBackground, this.healthBar, this.livesText, this.scoreText, this.ticketsText, this.controlText, this.restartText, this.titleText, this.roomText, this.roomClearText]);
+    hud.add([backing, this.controlText, this.restartText, this.titleText, this.roomText, this.roomClearText]);
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => hud.destroy());
   }
@@ -307,7 +310,7 @@ export default class GameScene extends Phaser.Scene {
       attackX: Phaser.Input.Keyboard.KeyCodes.X
     });
 
-    this.restartHandler = () => this.scene.restart({ characterId: this.character.id });
+    this.restartHandler = () => this.restartGame();
     this.titleHandler = () => this.scene.start('Title');
     this.input.keyboard.on('keydown-R', this.restartHandler);
     this.input.keyboard.on('keydown-ESC', this.titleHandler);
@@ -322,60 +325,12 @@ export default class GameScene extends Phaser.Scene {
   }
 
   update(time, delta) {
-    if (this.respawning || this.levelComplete) return;
+    if (this.levelComplete) return;
     const dt = Math.min(delta / 1000, 0.032);
-    const left = this.cursors.left.isDown || this.keys.left.isDown;
-    const right = this.cursors.right.isDown || this.keys.right.isDown;
-    const up = this.cursors.up.isDown || this.keys.up.isDown;
-    const down = this.cursors.down.isDown || this.keys.down.isDown;
-    this.playerMoveDirection = left === right ? 0 : (left ? -1 : 1);
-
-    if (left) this.facing = 'left';
-    if (right) this.facing = 'right';
-
-    if (!this.isJumping) {
-      this.jumpOffset = 0;
-    }
-
-    if (!this.isJumping) {
-      if (up) this.floorY -= 150 * dt;
-      if (down) this.floorY += 150 * dt;
-      this.floorY = Phaser.Math.Clamp(this.floorY, FLOOR_MIN_Y, FLOOR_MAX_Y);
-    }
-
-    if (Phaser.Input.Keyboard.JustDown(this.keys.jump) && !this.isJumping) {
-      this.isJumping = true;
-      this.jumpVelocity = 620;
-    }
-
-    if (this.isJumping) {
-      this.jumpVelocity -= 1500 * dt;
-      this.jumpOffset += this.jumpVelocity * dt;
-      if (this.jumpOffset <= 0) {
-        this.jumpOffset = 0;
-        this.jumpVelocity = 0;
-        this.isJumping = false;
-      }
-    }
-
-    let nextX = this.player.x;
-    if (left) nextX -= PLAYER_MOVE_SPEED * dt;
-    if (right) nextX += PLAYER_MOVE_SPEED * dt;
-    nextX = Phaser.Math.Clamp(nextX, 30, this.worldWidth - 30);
-
-    this.player.x = nextX;
-
-    this.player.setY(this.floorY - this.playerHeight / 2 - this.jumpOffset);
-    this.brotherSprite.setPosition(this.player.x, this.floorY - this.jumpOffset);
-    const leftFacing = this.facing === 'left';
-    const spriteOffset = leftFacing ? 4 : 0;
-    const pose = this.time.now < this.playerHurtUntil
-      ? 3
-      : (this.attacking ? 2 : (this.isJumping ? 1 : (left || right ? 1 : 0)));
-    this.brotherSprite.setFrame(pose + spriteOffset);
+    this.players.forEach((player) => this.updatePlayer(player, time, dt));
 
     this.updateMaids(time);
-    this.checkPlayerAttack();
+    this.players.forEach((player) => this.checkPlayerAttack(player));
 
     if (this.levelType === 'rooms') {
       const rightDoorX = VIEW_WIDTH - 45;
@@ -383,11 +338,15 @@ export default class GameScene extends Phaser.Scene {
         .filter((maid) => maid.room === this.roomIndex)
         .every((maid) => maid.defeated);
       this.roomClearText.setText(roomCleared ? 'ROOM CLEAR — RIGHT DOOR OPEN' : 'DEFEAT MAIDS TO OPEN DOOR');
-      if (right && roomCleared && this.player.x >= rightDoorX && this.roomIndex < this.level.rooms - 1) {
+      const atDoor = this.players.some((player) =>
+        !player.eliminated && player.moveDirection > 0 && player.body.x >= rightDoorX
+      );
+      if (atDoor && roomCleared && this.roomIndex < this.level.rooms - 1) {
         this.roomIndex += 1;
-        this.player.x = 90;
-        this.player.setX(90);
-        this.brotherSprite.setX(90);
+        this.players.forEach((player, index) => {
+          player.body.setX(90 + index * 48);
+          player.sprite.setX(90 + index * 48);
+        });
         this.cameras.main.setScroll(0, 0);
         this.roomText.setText(`ROOM ${this.roomIndex + 1} OF ${this.level.rooms}`);
       }
@@ -405,9 +364,81 @@ export default class GameScene extends Phaser.Scene {
       this.roomText.setText(this.levelType === 'arena' ? 'ARCADE ARENA' : 'SCROLLING SCREEN');
     }
 
-    if (Phaser.Input.Keyboard.JustDown(this.keys.attackJ) || Phaser.Input.Keyboard.JustDown(this.keys.attackX)) {
-      this.performAttack();
+    if (this.levelType !== 'rooms') {
+      const activePlayers = this.players.filter((player) => !player.eliminated);
+      const cameraPlayers = activePlayers.length ? activePlayers : this.players;
+      const centerX = cameraPlayers.reduce((sum, player) => sum + player.body.x, 0) / cameraPlayers.length;
+      const targetScrollX = Phaser.Math.Clamp(centerX - VIEW_WIDTH / 2, 0, this.worldWidth - VIEW_WIDTH);
+      this.cameras.main.scrollX = Phaser.Math.Linear(this.cameras.main.scrollX, targetScrollX, 0.12);
     }
+  }
+
+  updatePlayer(player, time, dt) {
+    if (player.eliminated || player.respawning) return;
+    const input = this.getPlayerInput(player);
+    const { left, right, up, down, jump, attack } = input;
+    player.moveDirection = left === right ? 0 : (left ? -1 : 1);
+    if (left) player.facing = 'left';
+    if (right) player.facing = 'right';
+
+    if (!player.isJumping) player.jumpOffset = 0;
+    if (!player.isJumping) {
+      if (up) player.floorY -= 150 * dt;
+      if (down) player.floorY += 150 * dt;
+      player.floorY = Phaser.Math.Clamp(player.floorY, FLOOR_MIN_Y, FLOOR_MAX_Y);
+    }
+    if (jump && !player.inputState.jump && !player.isJumping) {
+      player.isJumping = true;
+      player.jumpVelocity = 620;
+    }
+    if (player.isJumping) {
+      player.jumpVelocity -= 1500 * dt;
+      player.jumpOffset += player.jumpVelocity * dt;
+      if (player.jumpOffset <= 0) {
+        player.jumpOffset = 0;
+        player.jumpVelocity = 0;
+        player.isJumping = false;
+      }
+    }
+    player.inputState.jump = jump;
+    let nextX = player.body.x;
+    if (left) nextX -= PLAYER_MOVE_SPEED * dt;
+    if (right) nextX += PLAYER_MOVE_SPEED * dt;
+    player.body.setX(Phaser.Math.Clamp(nextX, 30, this.worldWidth - 30));
+    player.body.setY(player.floorY - player.playerHeight / 2 - player.jumpOffset);
+    player.sprite.setPosition(player.body.x, player.floorY - player.jumpOffset);
+    const pose = time < player.hurtUntil
+      ? 3
+      : (player.attacking ? 2 : (player.isJumping ? 1 : (left || right ? 1 : 0)));
+    player.sprite.setFrame(pose + (player.facing === 'left' ? 4 : 0));
+
+    if (attack && !player.inputState.attack) this.performAttack(player);
+    player.inputState.attack = attack;
+  }
+
+  getPlayerInput(player) {
+    if (player.gamepadIndex === undefined) {
+      return {
+        left: this.cursors.left.isDown || this.keys.left.isDown,
+        right: this.cursors.right.isDown || this.keys.right.isDown,
+        up: this.cursors.up.isDown || this.keys.up.isDown,
+        down: this.cursors.down.isDown || this.keys.down.isDown,
+        jump: this.keys.jump.isDown,
+        attack: this.keys.attackJ.isDown || this.keys.attackX.isDown
+      };
+    }
+    const pad = this.input.gamepad?.getPad(player.gamepadIndex);
+    if (!pad?.connected) return { left: false, right: false, up: false, down: false, jump: false, attack: false };
+    const x = pad.axes[0]?.getValue() ?? 0;
+    const y = pad.axes[1]?.getValue() ?? 0;
+    return {
+      left: pad.left || x < -0.35,
+      right: pad.right || x > 0.35,
+      up: pad.up || y < -0.45,
+      down: pad.down || y > 0.45,
+      jump: Boolean(pad.buttons[0]?.pressed),
+      attack: Boolean(pad.buttons[2]?.pressed || pad.buttons[3]?.pressed)
+    };
   }
 
   updateMaids(time) {
@@ -455,7 +486,10 @@ export default class GameScene extends Phaser.Scene {
       }
     }
     if (this.boss && this.boss.visible && !this.boss.defeated) {
-      const dx = this.player.x - this.boss.x;
+      const target = this.getNearestActivePlayer(this.boss);
+      if (!target) return;
+      this.boss.targetPlayer = target;
+      const dx = target.body.x - this.boss.x;
       this.boss.direction = dx < 0 ? -1 : 1;
       if (this.boss.state === 'hurt' && time >= this.boss.hurtUntil) {
         this.boss.state = 'idle';
@@ -475,8 +509,10 @@ export default class GameScene extends Phaser.Scene {
           this.boss.state = 'attacking';
           this.boss.setFrame(this.boss.direction < 0 ? 6 : 2);
           this.time.delayedCall(300, () => {
-            if (this.boss.visible && !this.boss.defeated && this.characterCanBeHitBy(this.boss, 72)) {
-              this.damagePlayer(this.boss);
+            const victim = this.boss.targetPlayer;
+            if (this.boss.visible && !this.boss.defeated && victim &&
+              this.characterCanBeHitBy(this.boss, 72, victim)) {
+              this.damagePlayer(victim);
             }
           });
           this.time.delayedCall(900, () => {
@@ -498,11 +534,14 @@ export default class GameScene extends Phaser.Scene {
     enemy.healthBarBackground.setVisible(active && enemy.health < enemy.maxHealth);
     if (!active) return;
 
-    const dx = this.player.x - enemy.x;
-    const dy = this.floorY - enemy.y;
+    const target = this.getNearestActivePlayer(enemy);
+    if (!target) return;
+    enemy.targetPlayer = target;
+    const dx = target.body.x - enemy.x;
+    const dy = target.floorY - enemy.y;
     const distance = Math.abs(dx);
     const targetY = Phaser.Math.Clamp(
-      this.floorY + enemy.laneOffsetY,
+      target.floorY + enemy.laneOffsetY,
       FLOOR_MIN_Y,
       FLOOR_MAX_Y
     );
@@ -519,15 +558,16 @@ export default class GameScene extends Phaser.Scene {
     if (enemy.state === 'hurt') enemy.state = 'idle';
     enemy.clearTint();
 
-    if (this.characterCanBeHitBy(enemy, 48)) {
+    if (this.characterCanBeHitBy(enemy, 48, target)) {
       enemy.setVelocityX(0);
       if (enemy.state !== 'attacking' && enemy.state !== 'hurt' && time > enemy.attackCooldown) {
         enemy.attackCooldown = time + 1800;
         enemy.state = 'attacking';
         enemy.setFrame(enemy.direction < 0 ? 6 : 2);
         this.time.delayedCall(260, () => {
-          if (!enemy.defeated && enemy.active && this.characterCanBeHitBy(enemy, 48)) {
-            this.damagePlayer(enemy);
+          const victim = enemy.targetPlayer;
+          if (!enemy.defeated && enemy.active && victim && this.characterCanBeHitBy(enemy, 48, victim)) {
+            this.damagePlayer(victim);
           }
         });
         this.time.delayedCall(900, () => {
@@ -541,10 +581,10 @@ export default class GameScene extends Phaser.Scene {
       }
     } else if (distance < 520 && Math.abs(dy) < 230) {
       enemy.state = 'move';
-      const flankX = this.player.x + enemy.flankOffsetX;
+      const flankX = target.body.x + enemy.flankOffsetX;
       const flankDelta = flankX - enemy.x;
-      const playerEscaping = this.playerMoveDirection !== 0 &&
-        Math.sign(dx) === this.playerMoveDirection;
+      const playerEscaping = target.moveDirection !== 0 &&
+        Math.sign(dx) === target.moveDirection;
       const chaseSpeed = playerEscaping ? ENEMY_ESCAPE_SPEED : ENEMY_CHASE_SPEED;
       enemy.setVelocityX(Math.abs(flankDelta) > 15 ? Math.sign(flankDelta) * chaseSpeed : 0);
       enemy.setFrame(enemy.direction < 0 ? 5 : 1);
@@ -559,51 +599,65 @@ export default class GameScene extends Phaser.Scene {
     enemy.healthBarBackground.setPosition(enemy.x, enemy.y - 105);
   }
 
-  characterCanBeHitBy(attacker, reach) {
-    const playerFeetY = this.floorY - this.jumpOffset;
+  getNearestActivePlayer(attacker) {
+    return this.players
+      .filter((player) => !player.eliminated && !player.respawning)
+      .reduce((nearest, player) => {
+        if (!nearest) return player;
+        const distance = Math.hypot(player.body.x - attacker.x, player.floorY - attacker.y);
+        const nearestDistance = Math.hypot(nearest.body.x - attacker.x, nearest.floorY - attacker.y);
+        return distance < nearestDistance ? player : nearest;
+      }, null);
+  }
+
+  characterCanBeHitBy(attacker, reach, player) {
+    if (!player || player.isJumping) return false;
+    const playerFeetY = player.floorY - player.jumpOffset;
     const yDistance = Math.abs(attacker.y - playerFeetY);
-    const facingRight = (attacker.direction ?? (this.player.x >= attacker.x ? 1 : -1)) >= 0;
+    const facingRight = (attacker.direction ?? (player.body.x >= attacker.x ? 1 : -1)) >= 0;
     const origin = facingRight ? attacker.x + 8 : attacker.x - 8;
     const attackBox = facingRight
       ? { left: origin, right: origin + reach }
       : { left: origin - reach, right: origin };
-    const playerLeft = this.player.x - 26;
-    const playerRight = this.player.x + 26;
+    const playerLeft = player.body.x - 26;
+    const playerRight = player.body.x + 26;
     return yDistance < 95 &&
       attackBox.right >= playerLeft &&
       attackBox.left <= playerRight;
   }
 
-  checkPlayerAttack() {
-    if (!this.attacking) return;
+  checkPlayerAttack(player) {
+    if (!player.attacking || player.eliminated || player.respawning) return;
     if (this.boss && this.boss.visible && !this.boss.defeated) {
-      if (this.playerFistTouchesEnemySprite(this.boss) && !this.boss.hitThisAttack) {
-        this.boss.hitThisAttack = true;
+      this.boss.hitPlayersThisAttack ??= new Set();
+      if (this.playerFistTouchesEnemySprite(this.boss, player) && !this.boss.hitPlayersThisAttack.has(player.id)) {
+        this.boss.hitPlayersThisAttack.add(player.id);
         this.damageBoss();
-        this.time.delayedCall(360, () => { this.boss.hitThisAttack = false; });
+        this.time.delayedCall(360, () => this.boss.hitPlayersThisAttack.delete(player.id));
       }
     }
     [...this.maids, ...this.bossBattleEnemies].forEach((maid) => {
-      if (maid.defeated || maid.hitThisAttack || !maid.visible) return;
+      maid.hitPlayersThisAttack ??= new Set();
+      if (maid.defeated || maid.hitPlayersThisAttack.has(player.id) || !maid.visible) return;
       if (this.levelType === 'rooms' && maid.room !== this.roomIndex) return;
       if (this.levelType !== 'rooms' && maid.wave !== this.enemyWave) return;
-      if (this.playerFistTouchesEnemySprite(maid)) {
-        maid.hitThisAttack = true;
+      if (this.playerFistTouchesEnemySprite(maid, player)) {
+        maid.hitPlayersThisAttack.add(player.id);
         maid.health -= ENEMY_HIT_DAMAGE;
         maid.state = 'hurt';
         maid.hurtUntil = this.time.now + 220;
-        maid.setVelocityX(this.facing === 'right' ? 95 : -95);
+        maid.setVelocityX(player.facing === 'right' ? 95 : -95);
         maid.healthBar.width = 48 * (maid.health / maid.maxHealth);
         if (maid.health <= 0) this.defeatMaid(maid);
-        this.time.delayedCall(360, () => { maid.hitThisAttack = false; });
+        this.time.delayedCall(360, () => maid.hitPlayersThisAttack.delete(player.id));
       }
     });
   }
 
-  playerFistTouchesEnemySprite(enemy) {
-    const direction = this.facing === 'right' ? 1 : -1;
-    const fistX = this.player.x + direction * (PLAYER_ATTACK_REACH - PLAYER_FIST_RADIUS);
-    const fistY = this.floorY - this.jumpOffset - this.brotherSprite.displayHeight * PLAYER_FIST_HEIGHT_RATIO;
+  playerFistTouchesEnemySprite(enemy, player) {
+    const direction = player.facing === 'right' ? 1 : -1;
+    const fistX = player.body.x + direction * (PLAYER_ATTACK_REACH - PLAYER_FIST_RADIUS);
+    const fistY = player.floorY - player.jumpOffset - player.sprite.displayHeight * PLAYER_FIST_HEIGHT_RATIO;
     const enemyHalfWidth = enemy.displayWidth * ENEMY_SPRITE_WIDTH_RATIO;
     const enemyTop = enemy.y - enemy.displayHeight * ENEMY_SPRITE_HEIGHT_RATIO;
     const enemyLeft = enemy.x - enemyHalfWidth;
@@ -615,36 +669,35 @@ export default class GameScene extends Phaser.Scene {
       fistY - PLAYER_FIST_RADIUS <= enemy.y;
   }
 
-  damagePlayer(maid) {
-    if (this.time.now < this.invulnerableUntil) return;
-    this.invulnerableUntil = this.time.now + 900;
-    this.playerHurtUntil = this.time.now + 350;
-    this.playerHealth = Math.max(0, this.playerHealth - 10);
-    this.healthBar.width = 176 * (this.playerHealth / 100);
-    if (this.playerHealth <= 0) this.loseLife();
+  damagePlayer(player) {
+    if (!player || this.time.now < player.invulnerableUntil) return;
+    player.invulnerableUntil = this.time.now + 900;
+    player.hurtUntil = this.time.now + 350;
+    player.health = Math.max(0, player.health - 10);
+    player.hud.healthBar.width = 184 * (player.health / 100);
+    if (player.health <= 0) this.loseLife(player);
   }
 
-  loseLife() {
-    if (this.respawning) return;
-    this.playerLives -= 1;
-    if (this.livesText) this.livesText.setText(`LIVES ${this.playerLives}`);
-    if (this.playerLives <= 0) {
-      this.scene.restart({
-        characterId: this.character.id,
-        levelKey: this.levelKey,
-        levelId: this.level.id,
-        playerLives: 3
-      });
+  loseLife(player) {
+    if (player.respawning || player.eliminated) return;
+    player.lives -= 1;
+    player.hud.livesText.setText(`LIVES ${player.lives}`);
+    if (player.lives <= 0) {
+      player.eliminated = true;
+      player.body.setVisible(false);
+      player.body.body.enable = false;
+      player.sprite.setVisible(false);
+      if (this.players.every((entry) => entry.eliminated)) this.restartGame();
       return;
     }
 
-    this.respawning = true;
-    this.player.setVisible(false);
-    this.brotherSprite.setVisible(false);
-    this.player.body.enable = false;
+    player.respawning = true;
+    player.body.setVisible(false);
+    player.sprite.setVisible(false);
+    player.body.body.enable = false;
 
     let seconds = 3;
-    this.respawnText = this.add.text(640, 360, String(seconds), {
+    const respawnText = this.add.text(640, 360, String(seconds), {
       fontFamily: 'Arial Black',
       fontSize: '72px',
       color: '#ffdc52',
@@ -652,26 +705,26 @@ export default class GameScene extends Phaser.Scene {
       strokeThickness: 12
     }).setOrigin(0.5).setScrollFactor(0).setDepth(100);
 
-    this.respawnEvent = this.time.addEvent({
+    const respawnEvent = this.time.addEvent({
       delay: 1000,
       repeat: 2,
       callback: () => {
         seconds -= 1;
         if (seconds > 0) {
-          this.respawnText.setText(String(seconds));
+          respawnText.setText(String(seconds));
         } else {
-          this.respawnEvent.remove();
-          this.respawnText.destroy();
-          this.respawning = false;
-          this.playerHealth = 100;
-          this.healthBar.width = 176;
-          this.player.body.enable = true;
-          this.player.setPosition(90, this.floorY - this.playerHeight / 2);
-          this.player.setVisible(true);
-          this.player.setAlpha(0);
-          this.brotherSprite.setPosition(90, this.floorY);
-          this.brotherSprite.setVisible(true);
-          this.invulnerableUntil = this.time.now + 1000;
+          respawnEvent.remove();
+          respawnText.destroy();
+          player.respawning = false;
+          player.health = 100;
+          player.hud.healthBar.width = 184;
+          player.body.body.enable = true;
+          player.body.setPosition(90 + player.id * 48, player.floorY - player.playerHeight / 2);
+          player.body.setVisible(true);
+          player.body.setAlpha(0);
+          player.sprite.setPosition(90 + player.id * 48, player.floorY);
+          player.sprite.setVisible(true);
+          player.invulnerableUntil = this.time.now + 1000;
         }
       }
     });
@@ -741,6 +794,7 @@ export default class GameScene extends Phaser.Scene {
     const nextKey = keys[Math.min(index + 1, keys.length - 1)];
     this.scene.start('Cutscene', {
       characterId: this.character.id,
+      players: this.getPlayerRoster(),
       levelKey: nextKey,
       levelId: levels[nextKey].id,
       nextLevelIndex: Math.min(index + 1, keys.length - 1)
@@ -765,49 +819,29 @@ export default class GameScene extends Phaser.Scene {
     });
   }
 
-  drawPlayer(moving, attacking) {
-    const g = this.playerCharacterGraphics;
-    g.clear();
-    const x = this.player.x;
-    const feetY = this.floorY - this.jumpOffset;
-    const height = this.playerHeight;
-    const build = { ari: 34, ben: 34, adam: 38, natan: 48, raphael: 28 }[this.character.id];
-    const bob = moving && !this.isJumping ? Math.sin(this.time.now / 75) * 3 : 0;
-
-    g.fillStyle(Phaser.Display.Color.HexStringToColor(this.character.color).color);
-    g.fillRect(x - build / 2, feetY - height + 48 + bob, build, height - 48);
-    g.fillStyle(0xe0ad78);
-    g.fillCircle(x, feetY - height + 28 + bob, this.character.id === 'raphael' ? 18 : 22);
-    g.fillStyle(0x4a3028);
-    g.fillRect(x - 22, feetY - height + 2 + bob, 44, 12);
-
-    if (this.character.id === 'ari' || this.character.id === 'ben') {
-      g.lineStyle(3, 0x202530);
-      g.strokeCircle(x - 8, feetY - height + 30 + bob, 7);
-      g.strokeCircle(x + 8, feetY - height + 30 + bob, 7);
-    }
-
-    g.fillStyle(0x59433d);
-    g.fillRect(x - build / 2 + 2, feetY - 10 + bob, 14, 10);
-    g.fillRect(x + build / 2 - 16, feetY - 10 + bob, 14, 10);
-    g.lineStyle(3, 0x202530);
-    g.strokeRect(x - build / 2 - 2, feetY - height + 2 + bob, build + 4, height);
-
-    if (attacking) {
-      g.lineStyle(6, 0xffdc52);
-      g.beginPath();
-      g.moveTo(x + build / 2, feetY - height * 0.55);
-      g.lineTo(x + build / 2 + 65, feetY - height * 0.55);
-      g.strokePath();
-    }
+  getPlayerRoster() {
+    return this.players.map((player) => ({
+      id: player.id,
+      characterId: player.character.id,
+      gamepadIndex: player.gamepadIndex
+    }));
   }
 
-  performAttack() {
-    if (this.attackCooldown) return;
-    this.attackCooldown = true;
-    this.attacking = true;
-    [...this.maids, ...this.bossBattleEnemies].forEach((maid) => { maid.hitThisAttack = false; });
-    this.time.delayedCall(180, () => { this.attacking = false; });
-    this.time.delayedCall(300, () => { this.attackCooldown = false; });
+  restartGame() {
+    this.scene.restart({
+      players: this.getPlayerRoster(),
+      characterId: this.character.id,
+      levelKey: this.levelKey,
+      levelId: this.level.id,
+      playerLives: 3
+    });
+  }
+
+  performAttack(player) {
+    if (player.attackCooldown || player.eliminated || player.respawning) return;
+    player.attackCooldown = true;
+    player.attacking = true;
+    this.time.delayedCall(180, () => { player.attacking = false; });
+    this.time.delayedCall(300, () => { player.attackCooldown = false; });
   }
 }
